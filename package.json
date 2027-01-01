@@ -1,0 +1,11 @@
+{
+  "name": "urdu-atlas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node tools/check-history.mjs",
+    "check:browser": "node tools/check-browser.mjs",
+    "start": "python3 -m http.server 8765"
+  }
+}
