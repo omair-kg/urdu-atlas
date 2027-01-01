@@ -1,5 +1,6 @@
 import {epochs, events, layers, movements, places, source, sources, MIN_YEAR, MAX_YEAR, clampYear, epochIndex, yearToX, xToYear, aliveIn, stayIn, bounds, project} from './history.mjs';
 import {lives} from './lives.mjs';
+import {origins, words, verses, verseFor, count} from './verses.mjs';
 import {land, rivers} from './geo.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -241,18 +242,22 @@ function drawNow() {
   }
   $('now').replaceChildren(...out);
 }
+const poets = new Set(verses.map((v) => v.life));
+const outside = (url, text) => el('a', {href: url, target: '_blank', rel: 'noopener noreferrer'}, text);
 function drawVerse() {
-  const ready = lives.filter((l) => l.verse && aliveIn(l, year) && year - l.b >= 20);
-  const chosen = ready.find((l) => l.id === selected) ?? ready.sort((a, b) => Math.abs(year - a.b - 42) - Math.abs(year - b.b - 42))[0];
-  const box = $('verse');
-  if (box.dataset.life === (chosen?.id ?? '')) return;
-  box.dataset.life = chosen?.id ?? '';
-  if (!chosen) { box.replaceChildren(); return; }
-  const v = chosen.verse, who = el('button', {}, chosen.name);
-  who.style.textDecoration = 'underline';
+  const ready = lives.filter((l) => poets.has(l.id) && aliveIn(l, year) && year - l.b >= 20);
+  const chosen = ready.find((l) => l.id === selected) ?? ready.sort((a, b) => Math.abs(year - a.b - 36) - Math.abs(year - b.b - 36))[0];
+  const box = $('verse'), v = chosen && verseFor(chosen.id, year);
+  if (box.dataset.verse === (v?.id ?? '')) return;
+  box.dataset.verse = v?.id ?? '';
+  if (!v) { box.replaceChildren(); return; }
+  const who = el('button', {class: 'link'}, chosen.name), all = el('a', {href: '#words'}, `Compare the words of all ${verses.length} verses`), detail = el('div', {class: 'word-detail', 'aria-live': 'polite'});
   who.addEventListener('click', () => { pause(); select(chosen.id, true); });
-  box.replaceChildren(el('blockquote', {}, ...v.ur.map((t) => el('span', {class: 'ur', lang: 'ur', dir: 'rtl'}, t)), ...v.tr.map((t) => el('span', {class: 'tr', lang: 'ur-Latn'}, t)), ...v.en.map((t) => el('span', {class: 'en'}, t))),
-    el('figcaption', {}, who, v.note ? `. ${v.note} ` : '. ', 'Illustrative verse; the selected year is not its composition date. ', el('a', {href: v.url, target: '_blank', rel: 'noopener noreferrer'}, 'Text')));
+  const lines = v.lines.map((line) => el('span', {class: 'ur', lang: 'ur', dir: 'rtl'}, ...line.flatMap((t) => [wordButton(t), ' '])));
+  const quote = el('blockquote', {}, ...lines, ...v.tr.map((t) => el('span', {class: 'tr', lang: 'ur-Latn'}, t)), ...v.en.map((t) => el('span', {class: 'en'}, t)));
+  wireWords(quote, v, detail);
+  box.replaceChildren(quote, detail, el('p', {class: 'key'}, ...originsIn(v).flatMap((o) => [el('span', {class: `swatch ${o}`}, originLabel(v, o)), ' ']), all),
+    el('figcaption', {}, who, '. ', [v.when, v.note].filter(Boolean).join(' '), ' Illustrative verse; the selected year is not its composition date. ', verseSources(v)));
 }
 function lifeDetail(l) {
   const route = l.stays.map(([y, p, c]) => `${placeName(p)} ${c ? 'c. ' : ''}${y}`).join(', ');
@@ -277,6 +282,99 @@ function drawEra() {
   $('era-called').textContent = e.called ? `The language was called ${e.called}.` : '';
   $('era-refs').replaceChildren(refLinks(e.refs));
 }
+
+// ---- the words of the verses ----
+// Names an origin as a verse uses it: “Turkish” rather than “Turkish and European”.
+const originLabel = (v, o) => o === 'other' ? [...new Set(v.tokens.filter((t) => t.word.from === o).map((t) => t.word.tongue))].join(' or ') : origins[o].name;
+const originsIn = (v) => Object.keys(origins).filter((o) => o !== 'name' && count(v, o));
+const verseSources = (v) => el('span', {class: 'refs'}, outside(v.url, `Text: ${v.text}`), ...(v.refs ?? []).map((r) => outside(source(r).url, source(r).author === 'Wikipedia' ? `Wikipedia: ${source(r).title}` : source(r).title)));
+const originName = (w) => w.tongue ?? origins[w.from].name;
+function wordButton(t, said = false) {
+  const b = el('button', {class: `word ${t.word.from}`, 'data-word': t.key, 'aria-expanded': 'false', 'aria-label': `${t.said}: ${t.word.mean}. ${originName(t.word)}`}, el('span', {class: 'u', lang: 'ur', dir: 'rtl'}, t.urdu));
+  if (said) b.append(el('span', {class: 's', lang: 'ur-Latn', dir: 'ltr'}, t.said.replace(/-$/, '')));
+  b.token = t;
+  return b;
+}
+function wordDetail(t, v) {
+  const w = t.word, others = [...new Set(verses.filter((o) => o !== v && o.tokens.some((x) => x.key === t.key)))];
+  const plain = (x) => x.toLowerCase().replaceAll('.', ''), form = plain(t.said) !== plain(w.tr) && w.from !== 'name' ? [', from ', el('i', {lang: 'ur-Latn'}, w.tr)] : [];
+  const box = [el('p', {}, el('strong', {lang: 'ur-Latn'}, t.said), ...form, `: ${w.mean}.`),
+    el('p', {}, el('span', {class: `swatch ${w.from}`}, originName(w)), w.root ? `. From ${w.root}.` : '.', w.note ? ` ${w.note}` : '')];
+  if (others.length && w.from !== 'indic') box.push(el('p', {}, 'Also in: ', ...others.flatMap((o, i) => [i ? ', ' : '', jumpTo(o)]), '.'));
+  box.push(el('p', {class: 'refs'}, ...w.cites.map((c) => outside(c.url, c.label))));
+  return box;
+}
+const verseTitle = (v) => { const own = verses.filter((o) => o.life === v.life), l = lifeById.get(v.life); return shortName(l) + (own.length > 1 && v !== own.at(-1) && v.y ? `, ${v.y}` : ''); };
+function jumpTo(v) {
+  const b = el('button', {class: 'link'}, verseTitle(v));
+  b.addEventListener('click', () => { const row = document.getElementById('verse-' + v.id); row.scrollIntoView({block: 'center', behavior: calm() ? 'auto' : 'smooth'}); row.querySelector('.word').focus({preventScroll: true}); });
+  return b;
+}
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// One word at a time is open in each verse. The arrow keys move between words, so a verse is a single tab stop.
+function wireWords(holder, v, detail) {
+  const all = () => [...holder.querySelectorAll('.word')];
+  const rest = () => all().forEach((b, i) => { b.tabIndex = i ? -1 : 0; });
+  rest();
+  holder.addEventListener('click', (e) => {
+    const b = e.target.closest('.word'); if (!b) return;
+    pause();
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    for (const x of all()) { x.setAttribute('aria-expanded', String(open && x === b)); x.tabIndex = x === b ? 0 : -1; }
+    detail.replaceChildren(...(open ? wordDetail(b.token, v) : []));
+  });
+  holder.addEventListener('keydown', (e) => {
+    const list = all(), i = list.indexOf(document.activeElement), rtl = !holder.classList.contains('sorted');
+    const step = {ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1}[e.key];
+    if (i < 0 || !step || !list[i + step]) return;
+    e.preventDefault(); list[i].tabIndex = -1; list[i + step].tabIndex = 0; list[i + step].focus();
+  });
+}
+let arranged = 'written';
+const COLUMNS = ['indic', 'persian', 'arabic', 'other'];
+function arrange(row) {
+  const {tiles, holder} = row;
+  holder.className = 'verse-words ' + arranged;
+  if (arranged === 'written') holder.replaceChildren(...tiles.map((line) => el('div', {class: 'line', dir: 'rtl'}, ...line)));
+  else holder.replaceChildren(...COLUMNS.map((o) => {
+    const own = tiles.flat().filter((b) => b.token.word.from === o || (o === 'other' && b.token.word.from === 'name'));
+    return el('div', {class: 'column'}, ...own);
+  }));
+}
+const rows = verses.map((v) => {
+  const l = lifeById.get(v.life), detail = el('div', {class: 'word-detail', 'aria-live': 'polite'}), holder = el('div', {class: 'verse-words'});
+  const who = el('button', {class: 'link'}, l.name);
+  who.addEventListener('click', () => { pause(); const y = v.y && v.y <= l.d ? v.y : Math.min(l.b + 42, l.d); selected = l.id; setYear(y); $('year-value').scrollIntoView({block: 'start', behavior: calm() ? 'auto' : 'smooth'}); });
+  const names = count(v, 'name'), tally = originsIn(v).map((o) => `${count(v, o)} ${originLabel(v, o)}`).join(', ');
+  const row = {v, holder, tiles: v.lines.map((line) => line.map((t) => wordButton(t, true)))};
+  row.node = el('li', {id: 'verse-' + v.id, 'data-poet': v.life},
+    el('div', {class: 'verse-who'}, el('strong', {}, who), el('span', {}, `${l.ba ? 'c. ' : ''}${l.b} to ${l.d}`), el('span', {}, tally + (names ? `, ${names} name${names > 1 ? 's' : ''}` : '')), row.alive = el('span', {class: 'alive-now'})),
+    el('div', {class: 'verse-body'}, holder, detail, el('p', {class: 'en'}, v.en.join(' ')), el('p', {class: 'about'}, [v.when, v.note].filter(Boolean).join(' '), ' ', verseSources(v))));
+  arrange(row); wireWords(holder, v, detail);
+  return row;
+});
+function setArrangement(next) {
+  if (next === arranged) return;
+  const near = rows.filter((r) => { const b = r.node.getBoundingClientRect(); return b.bottom > -200 && b.top < innerHeight + 200; }), tiles = near.flatMap((r) => r.tiles.flat());
+  const before = new Map(tiles.map((b) => [b, b.getBoundingClientRect()]));
+  const anchor = near.find((r) => r.node.getBoundingClientRect().top >= 0)?.node, top = anchor?.getBoundingClientRect().top;
+  arranged = next;
+  rows.forEach(arrange);
+  $('words').classList.toggle('sorted', next === 'sorted');
+  for (const b of document.querySelectorAll('[data-arrange]')) b.setAttribute('aria-pressed', String(b.dataset.arrange === next));
+  if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - top); // keep the reader at the same verse
+  if (calm()) return;
+  for (const b of tiles) { const a = before.get(b), z = b.getBoundingClientRect(); b.animate([{transform: `translate(${a.left - z.left}px, ${a.top - z.top}px)`}, {transform: 'none'}], {duration: 500, easing: 'cubic-bezier(.2,.7,.2,1)'}); }
+}
+for (const b of document.querySelectorAll('[data-arrange]')) b.addEventListener('click', () => setArrangement(b.dataset.arrange));
+$('verses').append(...rows.map((r) => r.node));
+{
+  const all = verses.flatMap((v) => v.tokens), verbs = all.filter((t) => t.word.verb), borrowed = verbs.filter((t) => t.word.from !== 'indic');
+  $('words-intro').append(`Urdu’s verbs are almost all Indic. Of the ${verbs.length} verb forms in these ${verses.length} pieces, ${borrowed.length === 1 ? 'one is not' : `${borrowed.length} are not`}: “${borrowed.map((t) => t.said).join('”, “')}”, in the line of Khusrau’s poem that is in Persian. Persian and Arabic mostly supply nouns and adjectives. Their share goes up and down from writer to writer, with no steady rise or fall over the centuries here. Ghalib wrote the most borrowed verse, and another that is mostly Indic. The nineteenth-century lexicographer Syed Ahmad Dehlvi traced about 75% of all Urdu words, and 99% of the verbs, to Sanskrit and Prakrit. `,
+    el('span', {class: 'refs'}, outside(source('w:Urdu').url, 'Wikipedia: Urdu'), outside(source('platts').url, 'Platts’s dictionary'), outside(source('turner').url, 'Turner’s dictionary')));
+  for (const o of COLUMNS) $('origins').append(el('span', {class: `swatch ${o}`, title: origins[o].about}, `${origins[o].name} `, el('b', {}, String(all.filter((t) => t.word.from === o).length))));
+}
+function markVerses() { for (const r of rows) { const l = lifeById.get(r.v.life); r.alive.textContent = aliveIn(l, year) ? `${l.ba ? 'About ' : ''}${year - l.b} years old in ${year}` : ''; } }
 
 // ---- lifespans ----
 const chart = $('lives'), LANE = 18;
@@ -310,7 +408,7 @@ function markLives() {
 }
 
 // ---- state ----
-function render() { moveStripCursor(); drawEra(); drawNow(); drawVerse(); drawAlive(); drawMap(); markLives(); }
+function render() { moveStripCursor(); drawEra(); drawNow(); drawVerse(); drawAlive(); drawMap(); markLives(); markVerses(); }
 function setYear(value) {
   year = clampYear(value);
   if (selected && !aliveIn(lifeById.get(selected), year)) selected = null;
@@ -374,14 +472,16 @@ const HELP = [
   ['How sure the dates are', 'Dates marked “c.” or “about” are approximate. Many moves before 1850 are known only to within a few years. Mulla Wajhi and Nusrati are shown only for the years their work is dated, because their birth years are unknown or disputed.'],
   ['Where the language came from', 'Hindi and Urdu share their grammar and most everyday words. The popular story that Urdu was born in army camps rests on the word urdu, which could mean a camp. Shamsur Rahman Faruqi showed that in this case it meant the royal city of Delhi.'],
   ['Verse', 'The verse illustrates a writer in the selected year, not necessarily a work composed then. Only poets whose work is out of copyright are quoted. The translations were made for this atlas.'],
+  ['Where the words come from', 'Each word is underlined by the origin of its main part, so be-khabarī, which has a Persian beginning and end, counts as Arabic. Pen names and the Persian linking -e (“of”) are not counted. Origins follow Platts’s dictionary of 1884, and where R. L. Turner’s dictionary of the 1960s covers a word, the older form is his. Where only Platts is cited, the derivation rests on him, and some of his have since been doubted. Words both sides inherited, such as na and do, count as Indic when Turner has them. The matching of words to dictionary entries was done for this atlas. These few verses are examples, not a sample of Urdu.'],
   ['The map itself', 'Natural Earth 1:50m coastline, rivers and relief. There are no borders on it, because no one set would be right for a thousand years. City names are the ones used for most of the period, so Bombay and Calcutta.']
 ];
 function openDialog(kind) {
   $('dialog-title').textContent = kind === 'sources' ? 'Sources' : 'How to read this';
   if (kind === 'sources') {
-    const used = new Set([...epochs, ...events, ...movements, ...lives].flatMap((x) => x.refs).filter((r) => r.startsWith('w:')));
+    const used = new Set([...epochs, ...events, ...movements, ...lives, ...verses].flatMap((x) => x.refs ?? []).concat(Object.values(words).flatMap((w) => w.cites.map((c) => c.key)), 'w:Urdu').filter((r) => r.startsWith('w:')));
     const item = (s) => el('li', {}, el('a', {href: s.url, target: '_blank', rel: 'noopener noreferrer'}, s.title), s.author === 'Wikipedia' ? null : el('small', {}, ` ${s.author}`));
     $('dialog-content').replaceChildren(el('h3', {}, 'Scholarship and primary sources'), el('ul', {}, ...Object.values(sources).map(item)),
+      el('h3', {}, 'Texts of the verses'), el('ul', {}, ...verses.map((v) => el('li', {}, outside(v.url, `${lifeById.get(v.life).name}: ${v.tr[0]}`), el('small', {}, ` ${v.text}`)))),
       el('h3', {}, 'Wikipedia articles used for dates and places'), el('ul', {}, ...[...used].sort().map((r) => item(source(r)))));
   } else $('dialog-content').replaceChildren(...HELP.flatMap(([h, t]) => [el('h3', {}, h), el('p', {}, t)]));
   $('info-dialog').showModal();
@@ -393,7 +493,8 @@ const table = (caption, head, rows) => el('table', {}, el('caption', {}, caption
 document.querySelector('.table').addEventListener('toggle', () => {
   if ($('table').childElementCount) return;
   $('table').append(table('Works and events', ['Year', 'What', 'Where', ''], [...events].sort((a, b) => a.y - b.y).map((e) => [`${e.c ? 'c. ' : ''}${e.y}`, e.title, placeName(e.place), e.text])),
-    table('Writers', ['Name', 'Years', 'Lived in', ''], [...lives].sort((a, b) => a.b - b.b).map((l) => [l.name, l.fl ? `Active ${l.b} to ${l.d}` : `${l.ba ? 'c. ' : ''}${l.b} to ${l.d ?? 'now'}`, l.stays.map(([y, p, c]) => `${placeName(p)} ${c ? 'c. ' : ''}${y}`).join(', '), l.bio])));
+    table('Writers', ['Name', 'Years', 'Lived in', ''], [...lives].sort((a, b) => a.b - b.b).map((l) => [l.name, l.fl ? `Active ${l.b} to ${l.d}` : `${l.ba ? 'c. ' : ''}${l.b} to ${l.d ?? 'now'}`, l.stays.map(([y, p, c]) => `${placeName(p)} ${c ? 'c. ' : ''}${y}`).join(', '), l.bio])),
+    table('Words in the verses', ['Word', 'Urdu', 'Meaning', 'Origin', 'Source', 'Used by'], Object.entries(words).sort((a, b) => COLUMNS.indexOf(a[1].from) - COLUMNS.indexOf(b[1].from)).map(([k, w]) => [w.tr, el('span', {lang: 'ur', dir: 'rtl'}, w.urdu), w.mean, originName(w), w.cites.map((c) => c.label).join('; '), [...new Set(verses.filter((v) => v.tokens.some((t) => t.key === k)).map((v) => shortName(lifeById.get(v.life))))].join(', ')])));
 });
 
 // ---- start ----

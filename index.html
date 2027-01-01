@@ -13,7 +13,7 @@
   <header class="top">
     <h1>Urdu Atlas <span lang="ur" dir="rtl">اردو</span></h1>
     <p>Who was writing in Urdu and the languages it grew out of, where they lived and what they published, for every year since 1000.</p>
-    <nav><button id="about-open">How to read this</button><button id="sources-open">Sources</button></nav>
+    <nav><a href="#words">Words</a><button id="about-open">How to read this</button><button id="sources-open">Sources</button></nav>
   </header>
   <main>
     <section class="time" aria-label="Timeline">
@@ -59,6 +59,15 @@
         <ul id="alive"></ul>
       </aside>
     </div>
+    <section class="words" id="words" aria-labelledby="words-title">
+      <h2 id="words-title">Where the words come from</h2>
+      <p id="words-intro"></p>
+      <div class="words-bar">
+        <div class="arrange" role="group" aria-label="Order of the words"><button data-arrange="written" aria-pressed="true">As written</button><button data-arrange="sorted" aria-pressed="false">Sorted by origin</button></div>
+        <div id="origins" class="origins"></div>
+      </div>
+      <ol id="verses"></ol>
+    </section>
     <section class="lives" aria-labelledby="lives-title">
       <h2 id="lives-title">Everyone in the atlas, by lifespan</h2>
       <p>Solid bars show writers alive or documented active in the chosen year. Choose a name to see where that person lived.</p>

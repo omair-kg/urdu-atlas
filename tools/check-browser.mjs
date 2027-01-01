@@ -71,6 +71,28 @@ async function desktop() {
   const seen = await page.evaluate(() => [...window.seen].map(Number)); assert(seen.length >= 4 && seen.every((y, i) => !i || y - seen[i - 1] <= 2), `played ${seen}`);
   const stopped = await page.year(); await page.waitForTimeout(500); assert.equal(await page.year(), stopped);
 }
+async function wordView() {
+  const page = await open({width: 1440, height: 900});
+  // A word in the side panel opens its meaning, origin and source.
+  await page.to(1783); await page.locator('#verse [data-word=urdu]').click();
+  assert.match(await page.locator('#verse .word-detail').innerText(), /Turkish/); assert.match(await page.locator('#verse .word-detail a').first().getAttribute('href'), /platts/);
+  await page.locator('#verse [data-word=urdu]').click(); assert.equal(await page.locator('#verse .word-detail').innerText(), '', 'choosing it again closes it');
+  // The same in the comparison, by keyboard: one tab stop for each verse, arrows between words.
+  const vali = page.locator('#verse-vali'); assert.equal(await vali.locator('.word[tabindex="0"]').count(), 1);
+  await vali.locator('.word').first().focus(); await page.keyboard.press('ArrowLeft'); await page.keyboard.press('Enter');
+  assert.match(await vali.locator('.word-detail').innerText(), /love, passion[\s\S]*Arabic[\s\S]*Siraj[\s\S]*Platts, p\. 761/);
+  // Sorting puts every word in the column of its origin and back, keeping the open word.
+  const order = () => vali.locator('.word').evaluateAll((n) => n.map((b) => b.dataset.word)), written = await order();
+  await page.locator('[data-arrange=sorted]').click();
+  const wrong = await page.evaluate(() => [...document.querySelectorAll('#verses .verse-words')].flatMap((v) => ['indic', 'persian', 'arabic', 'other'].flatMap((o, i) => [...v.children[i].children].filter((b) => !b.classList.contains(o) && !(o === 'other' && b.classList.contains('name'))))).length);
+  assert.equal(wrong, 0); assert.notDeepEqual(await order(), written); assert.match(await vali.locator('.word-detail').innerText(), /love, passion/);
+  await page.locator('[data-arrange=written]').click(); assert.deepEqual(await order(), written);
+  // A poet's name goes to that verse's time on the map.
+  await page.locator('#verse-naqsh .verse-who button').click(); assert.equal(await page.year(), 1816);
+  assert.match(await page.locator('#verse-naqsh .alive-now').textContent(), /19 years old in 1816/);
+  await page.to(1830); await page.locator('#alive button[data-life=ghalib]').click(); assert.match(await page.locator('#verse').innerText(), /robe of paper/);
+  await page.close();
+}
 async function narrow() {
   const page = await open({width: 320, height: 700});
   await page.to(1620);
@@ -78,6 +100,7 @@ async function narrow() {
   await page.locator('.table summary').click();
   assert.match(await page.locator('#table tr', {hasText: 'Mulla Wajhi'}).innerText(), /Active 1609 to 1635/);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'expanded tables must not widen a narrow phone page');
+  await page.locator('[data-arrange=sorted]').click(); assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sorted words must not widen it either');
   await page.close();
 }
 async function everyYear(viewport, step) {
@@ -86,7 +109,7 @@ async function everyYear(viewport, step) {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'page scrolls sideways');
 }
 try {
-  await Promise.all([desktop(), everyYear({width: 1280, height: 800}, 3), everyYear({width: 390, height: 844}, 7), narrow()]);
+  await Promise.all([desktop(), everyYear({width: 1280, height: 800}, 3), everyYear({width: 390, height: 844}, 7), narrow(), wordView()]);
   assert.deepEqual(errors, []);
-  console.log('PASS: year-by-year changes, stepping, selection, lifespans, layers, zoom, dialogs, table, dragging, playback; no label overlaps on desktop or phone; no browser errors.');
+  console.log('PASS: year-by-year changes, stepping, selection, lifespans, layers, zoom, dialogs, table, dragging, playback, word origins and sorting; no label overlaps on desktop or phone; no browser errors.');
 } finally { await browser.close(); }

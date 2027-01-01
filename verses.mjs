@@ -1,0 +1,277 @@
+// The verses quoted in the atlas, and where every word in them comes from.
+import {source} from './history.mjs';
+
+// Each word takes one origin: that of its main part, as the dictionaries give it.
+export const origins = {
+  indic: {name: 'Indic', about: 'From Sanskrit and Prakrit, the older languages of North India'},
+  persian: {name: 'Persian', about: 'From Persian'},
+  arabic: {name: 'Arabic', about: 'From Arabic, mostly by way of Persian'},
+  other: {name: 'Turkish and European', about: 'From Turkish, English or Portuguese'},
+  name: {name: 'Pen name', about: 'A poet’s name, not counted'}
+};
+const online = {platts: 'platts', turner: 'soas', steingass: 'steingass'};
+const lookUp = (key, query) => `https://dsal.uchicago.edu/cgi-bin/app/${online[key]}_query.py?${query}`;
+const headword = (text) => lookUp('platts', `qs=${encodeURIComponent(text)}&searchhws=yes&matchtype=exact`);
+// Platts is given as [page, the spelling his online edition files the word under, if it differs from ours].
+// Turner is given as [entry number, page], Steingass as a page.
+function word(from, urdu, tr, mean, platts, {root, turner, steingass, refs = [], note, verb, tongue} = {}) {
+  return {from, urdu, tr, mean, root, note, verb: !!verb, tongue, cites: [
+    platts && {label: `Platts, p. ${platts[0]}`, key: 'platts', url: headword(platts[1] ?? urdu)},
+    steingass && {label: `Steingass, p. ${steingass}`, key: 'steingass', url: lookUp('steingass', `page=${steingass}`)},
+    turner && {label: `Turner, no. ${turner[0]}`, key: 'turner', url: lookUp('turner', `page=${turner[1]}`)},
+    ...refs.map((r) => ({label: source(r).author === 'Wikipedia' ? `Wikipedia: ${source(r).title}` : source(r).title, url: source(r).url, key: r}))
+  ].filter(Boolean)};
+}
+const indic = (...a) => word('indic', ...a), persian = (...a) => word('persian', ...a), arabic = (...a) => word('arabic', ...a), name = (...a) => word('name', ...a);
+const V = {verb: 1};
+const both = 'Persian has the same word, from the ancestor it shares with Sanskrit.';
+
+export const words = {
+  // ---- Indic ----
+  ab: indic('اب', 'ab', 'now', [1]),
+  abhi: indic('ابھی', 'abhī', 'still, yet', [6, 'ابهي'], {root: 'ab, “now”, with the stress word hī'}),
+  age: indic('آگے', 'āge', 'ahead, beyond', [72], {root: 'Sanskrit agra, “front”', turner: [68, 4]}),
+  agla: indic('اگلا', 'aglā', 'earlier', [71], {root: 'Sanskrit agra, “front”', turner: [68, 4]}),
+  ana: indic('آنا', 'ānā', 'to come', [84], {...V}),
+  ansu: indic('آنسو', 'āñsū', 'tear', [93], {root: 'Sanskrit aśru, “tear”', turner: [919, 40]}),
+  apna: indic('اپنا', 'apnā', 'one’s own', [12], {root: 'Sanskrit ātman, “self”', turner: [1135, 51]}),
+  aur: indic('اور', 'aur', 'and; more', [104], {root: 'Sanskrit apara, “other”'}),
+  bahana: indic('بہانا', 'bahānā', 'to shed, make flow', [180], {...V, root: 'Sanskrit vahati, “carries along”', turner: [11453, 668]}),
+  bahut: indic('بہت', 'bahut', 'many', [182], {root: 'Sanskrit bahutva, “abundance”', turner: [9190, 519]}),
+  baithna: indic('بیٹھنا', 'baiṭhnā', 'to sit', [206, 'بيٹهنا'], {...V, root: 'Sanskrit upaviśati, “sits down”', turner: [2245, 105]}),
+  baj: indic('باج', 'bāj', 'without', [118], {note: 'Platts says the word seems to belong to southern India.'}),
+  banana: indic('بنانا', 'banānā', 'to make', [168], {...V, root: 'Sanskrit vanati, “makes ready”', turner: [11260, 657]}),
+  bandhna: indic('باندھنا', 'bāñdhnā', 'to tie', [127], {...V, root: 'Sanskrit bandhati, “binds”', turner: [9139, 516]}),
+  banjara: indic('بنجارا', 'banjārā', 'travelling grain trader', [169], {root: 'vaṇijyā-kāra, “trader”, a Sanskrit compound Turner reconstructs', turner: [11234, 655]}),
+  bat: indic('بات', 'bāt', 'talk; here batiyāñ, stories', [118], {root: 'Sanskrit vārttā, “news”', turner: [11564, 674]}),
+  bhari: indic('بھاری', 'bhārī', 'heavy', [178, 'بهاري'], {root: 'Sanskrit bhārika, “loaded”', turner: [9464, 539]}),
+  bhi: indic('بھی', 'bhī', 'also, even', [198, 'بهي'], {root: 'Sanskrit api, “also”', turner: [485, 22]}),
+  boli: indic('بولی', 'bolī', 'speech', [176], {root: 'Prakrit bollā, “talk”', turner: [9321, 528]}),
+  buta: indic('بوٹا', 'būṭā', 'shrub', [173], {turner: [9297, 527]}),
+  chalna: indic('چلنا', 'chalnā', 'to go, set off', [440], {...V, root: 'Sanskrit calati, “goes away”', turner: [4715, 256]}),
+  charcha: indic('چرچا', 'charchā', 'talk, gossip', [429], {root: 'Sanskrit carcaka, “repetition”'}),
+  chhut: indic('چھٹ', 'chhuṭ', 'except', [459, 'چهٹ'], {root: 'the verb chhuṭnā, “to be let go”'}),
+  chupke: indic('چپکے', 'chupke', 'quietly', [422, 'چپکا'], {root: 'chup, “silent”', turner: [4864, 265]}),
+  dekhna: indic('دیکھنا', 'dekhnā', 'to see', [558, 'ديکهنا'], {...V, root: 'a Sanskrit form of dṛś-, “to see”', turner: [6507, 371]}),
+  dharna: indic('دھرنا', 'dharnā', 'to lay on, take on', [543], {...V, root: 'Sanskrit dharati, “holds”', turner: [6747, 386]}),
+  dhum: indic('دھوم', 'dhūm', 'stir, fame', [551], {root: 'perhaps Sanskrit dhvan-, “to sound”', turner: [6824, 390]}),
+  din: indic('دن', 'din', 'day', [527], {root: 'Sanskrit dina, “day”', turner: [6328, 362]}),
+  do: indic('دو', 'do', 'two', [530], {root: 'Sanskrit dva, “two”', turner: [6648, 380], note: both}),
+  durana: indic('درانا', 'durānā', 'to hide', [510], {...V, root: 'Sanskrit dūra, “distant”', turner: [6495, 370]}),
+  dusra: indic('دوسرا', 'dūsrā', 'other, second', [534], {root: 'Sanskrit dviḥ, “twice”', turner: [6676, 381]}),
+  ghar: indic('گھر', 'ghar', 'home', [932], {root: 'Prakrit ghara, “house”', turner: [4428, 239]}),
+  ham: indic('ہم', 'ham', 'we; often “I” in verse', [1233, 'هم'], {root: 'Sanskrit asma-, “us”'}),
+  hamara: indic('ہمارا', 'hamārā', 'our, my', [1235, 'همارا'], {root: 'Sanskrit asmāka, “ours”', turner: [988, 43]}),
+  hi: indic('ہی', 'hī', 'just, only (stresses the word before)', [1243, 'هي']),
+  hona: indic('ہونا', 'honā', 'to be', [1242, 'هونا'], {...V, root: 'Sanskrit bhavati, “becomes”', turner: [9416, 536], note: 'The forms hai, haiñ and thā go back to other Sanskrit verbs, as- and sthā-.'}),
+  is: indic('اس', 'is', 'this', [46]),
+  jab: indic('جب', 'jab', 'when', [375], {root: 'Sanskrit yāvat, “as long as”'}),
+  jana: indic('جانا', 'jānā', 'to go', [373], {...V, root: 'Sanskrit yāti, “goes”', turner: [10452, 604]}),
+  janna: indic('جاننا', 'jānnā', 'to know', [374], {...V, root: 'Sanskrit jānāti, “knows”', turner: [5193, 286]}),
+  jo: indic('جو', 'jo', 'who, which, what', [393]),
+  jis: indic('جس', 'jis', 'whom, which (a form of jo)', [381], {root: 'Sanskrit yasya, “whose”'}),
+  ka: indic('کا', 'kā', 'of', [797], {root: 'Sanskrit kṛta, “done”, according to Platts'}),
+  kabhi: indic('کبھی', 'kabhī', 'ever', [810, 'کبهي']),
+  kahani: indic('کہانی', 'kahānī', 'story', [869]),
+  kahna: indic('کہنا', 'kahnā', 'to say', [880], {...V, root: 'Sanskrit kathayati, “describes”', turner: [2703, 135]}),
+  karna: indic('کرنا', 'karnā', 'to do', [828], {...V, root: 'Sanskrit karoti, “does”', turner: [2814, 142]}),
+  katna: indic('کٹنا', 'kaṭnā', 'to be cut; of time, to be spent', [815], {...V, root: 'Sanskrit kartati, “cuts”', turner: [2854, 145]}),
+  kis: indic('کس', 'kis', 'what, which', [833]),
+  kisi: indic('کسی', 'kisī', 'any', [835]),
+  kitna: indic('کتنا', 'kitnā', 'how much', [812], {root: 'Sanskrit kiyant, “how great”', turner: [3167, 161]}),
+  ko: indic('کو', 'ko', 'to; for', [857]),
+  koi: indic('کوئی', 'ko.ī', 'some, someone', [866], {root: 'Sanskrit kaścid, “someone”', turner: [2967, 151]}),
+  kyun: indic('کیوں', 'kyūñ', 'why', [890, 'کيون']),
+  ladna: indic('لادنا', 'lādnā', 'to load', [944], {...V, root: 'Sanskrit lardayati, “loads”', turner: [10966, 636]}),
+  lagna: indic('لگنا', 'lagnā', 'to strike; to seem', [962], {...V, root: 'Sanskrit lagyati, “sticks to”', turner: [10895, 630]}),
+  liye: indic('لیے', 'liye', 'for', [976, 'لئے']),
+  main: indic('میں', 'maiñ', 'I', [1107, 'مين']),
+  marna: indic('مرنا', 'marnā', 'to die', [1025], {...V, root: 'Sanskrit marate, “will die”', turner: [9871, 567]}),
+  mel: indic('میل', 'mel', 'mixing', [1106], {root: 'Sanskrit mela, “meeting”', turner: [10331, 597]}),
+  men: indic('میں', 'meñ', 'in', [1107, 'مين'], {root: 'Sanskrit madhye, “in the middle”'}),
+  mera: indic('میرا', 'merā', 'my', [1105]),
+  milna: indic('ملنا', 'milnā', 'to be had, to meet', [1066], {...V, root: 'Sanskrit milati, “meets”', turner: [10133, 583]}),
+  munh: indic('منہ', 'muñh', 'face, mouth', [1083, 'منهہ'], {root: 'Sanskrit mukha, “mouth, face”', turner: [10158, 585]}),
+  na: indic('نہ', 'na', 'not, nor', [1161, 'نه'], {root: 'Sanskrit na, “not”', turner: [6906, 397], note: both}),
+  nahin: indic('نہیں', 'nahīñ', 'not', [1163, 'نہين']),
+  nain: indic('نین', 'nain', 'eye', [1169], {root: 'Sanskrit nayana, “eye”', turner: [6968, 401]}),
+  nam: indic('نام', 'nām', 'name', [1118], {root: 'Sanskrit nāman, “name”', turner: [7067, 406], note: both}),
+  ne: indic('نے', 'ne', 'marks who did it', [1163]),
+  parna: indic('پڑنا', 'paṛnā', 'to fall, to lie', [261], {...V, root: 'Sanskrit patati, “falls”', turner: [7722, 436]}),
+  pas: indic('پاس', 'pās', 'near, beside', [217], {root: 'Sanskrit pārśva, “side”', turner: [8118, 458]}),
+  patta: indic('پتا', 'pattā', 'leaf', [223], {root: 'Sanskrit pattra, “leaf”', turner: [7733, 437]}),
+  pina: indic('پینا', 'pīnā', 'to drink', [301], {...V, root: 'Sanskrit pibati, “drinks”', turner: [8209, 464]}),
+  piya: indic('پیا', 'piyā', 'beloved', [294], {root: 'Sanskrit priya, “beloved”', turner: [8974, 503]}),
+  put: indic('پٹ', 'puṭ', 'a tinge, a trace', [227], {root: 'Sanskrit puṭa, “fold”', turner: [8253, 467]}),
+  rahna: indic('رہنا', 'rahnā', 'to stay, be left', [610, 'رهنا'], {...V, turner: [10666, 617]}),
+  rakhna: indic('رکھنا', 'rakhnā', 'to keep', [597], {...V, root: 'Sanskrit rakṣati, “guards”', turner: [10547, 610]}),
+  rat: indic('رات', 'rāt', 'night', [579], {root: 'Sanskrit rātrī, “night”', turner: [10702, 619]}),
+  sab: indic('سب', 'sab', 'all', [632], {root: 'Sanskrit sarva, “all”', turner: [13276, 766]}),
+  sara: indic('سارا', 'sārā', 'whole', [624], {root: 'Sanskrit sāra, “best part”', turner: [13355, 771]}),
+  se: indic('سے', 'se', 'from, with, than', [708]),
+  so: indic('سو', 'so', 'that', [690], {root: 'Sanskrit sa, “he, that”'}),
+  sunna: indic('سننا', 'sunnā', 'to hear', [688], {...V, root: 'Sanskrit śṛṇoti, “hears”', turner: [12598, 730]}),
+  tak: indic('تک', 'tak', 'until', [331]),
+  thath: indic('ٹھاٹھ', 'ṭhāṭh', 'splendour', [361, 'ٿهاٿهہ'], {root: 'a word for a framework', turner: [6089, 347]}),
+  to: indic('تو', 'to', 'then; (stresses the word before)', [341], {root: 'Sanskrit tāvat, “so long”'}),
+  tu: indic('تو', 'tū', 'you, to an intimate', [341]),
+  tum: indic('تم', 'tum', 'you', [336]),
+  us: indic('اس', 'us', 'that; him, her, them (a form of vo)', [46], {root: 'Sanskrit tasya, “his”, according to Platts'}),
+  vo: indic('وہ', 'vo', 'that; he, she, they', [1205, 'وه']),
+  yahan: indic('یہاں', 'yahāñ', 'here; in verse often yāñ', [1254, 'یہان'], {root: 'Sanskrit iha, “here”', turner: [1605, 72]}),
+  ye: indic('یہ', 'ye', 'this', [1254, 'يہہ']),
+  // ---- Persian ----
+  ah: persian('آہ', 'āh', 'a sigh', [109, 'آهہ'], {note: 'Platts lists it under both Persian and Hindi.'}),
+  ai: persian('اے', 'ai', 'O', [111], {note: 'Platts lists it under both Persian and Sanskrit.'}),
+  badnam: persian('بدنام', 'badnām', 'of ill repute', [139, 'بد'], {root: 'bad, “evil”, and nām, “name”', note: 'Not related to the English word “bad”.'}),
+  bagh: persian('باغ', 'bāġh', 'garden', [123]),
+  chand: persian('چند', 'chand', 'a few', [444]),
+  faryadi: persian('فریادی', 'faryādī', 'a plaintiff', [780, 'فريادي']),
+  gaz: persian('گز', 'gaz', 'a yard', [909]),
+  goya: persian('گویا', 'goyā', 'as if', [928], {root: 'a form of the Persian verb guftan, “to say”'}),
+  gul: persian('گل', 'gul', 'rose', [911]),
+  har: persian('ہر', 'har', 'every', [1223, 'هر']),
+  hindi: persian('ہندی', 'hindī', 'of India; its language', [1236, 'هندي'], {refs: ['w:Hindi'], note: 'The name of the language is itself Persian: Hind, “India”, with the ending -ī. Platts files it under Hindi.'}),
+  hindostan: persian('ہندوستان', 'hindostān', 'India', [1236, 'هندستان']),
+  jahan: persian('جہان', 'jahān', 'world', [401], {note: 'Platts marks it Hindi but derives it from Old Persian.'}),
+  kaghazi: persian('کاغذی', 'kāġhażī', 'made of paper', [801, 'کاغذي']),
+  kamar: persian('کمر', 'kamar', 'waist', [848]),
+  kari: persian('کاری', 'kārī', 'deep, mortal (of a wound)', [800]),
+  khuda: persian('خدا', 'khudā', 'God', [487]),
+  ki: persian('کہ', 'ki', 'that', [866, 'که']),
+  ku: persian('کوئے', 'kū', 'lane, street', [866, 'کوی']),
+  makun: persian('مکن', 'makun', 'do not', null, {...V, steingass: 1022, root: 'the Persian verb kardan, “to do”', note: 'Kardan and the Urdu verb karnā, “to do”, are distant cousins: Steingass and Platts trace both to the root kṛ.'}),
+  o: persian('و', 'o', 'and', [1171]),
+  pairahan: persian('پیرہن', 'pairahan', 'robe', [298, 'پيرهن']),
+  paikar: persian('پیکر', 'paikar', 'figure, form', [300, 'پيکر']),
+  pari: persian('پری', 'parī', 'fairy', [258]),
+  pyala: persian('پیالا', 'piyālā', 'cup', [295, 'پياله']),
+  rekhta: persian('ریختہ', 'rekhta', 'Rekhta, the mixed language', [611, 'رخته'], {root: 'the Persian verb rekhtan, “to pour, to scatter”'}),
+  shokhi: persian('شوخی', 'shokhī', 'mischief, boldness', [736, 'شوخي']),
+  sitara: persian('ستارہ', 'sitāra', 'star', [637, 'ستاره']),
+  tir: persian('تیر', 'tīr', 'arrow', [351]),
+  ustad: persian('استاد', 'ustād', 'master, teacher', [47]),
+  yad: persian('یاد', 'yād', 'memory', [1247]),
+  yar: persian('یار', 'yār', 'friend, lover', [1247]),
+  zaban: persian('زبان', 'zabān', 'tongue, language', [615]),
+  zamin: persian('زمین', 'zamīn', 'ground, earth', [617]),
+  zindagi: persian('زندگی', 'zindagī', 'life', [618]),
+  // ---- Arabic ----
+  ashiqi: arabic('عاشقی', '‘āshiqī', 'being in love', [757], {root: 'Arabic ‘āshiq, “lover”, with the Persian ending -ī'}),
+  badnasib: arabic('بد نصیب', 'bad-naṣīb', 'unlucky', [1142, 'نصيب'], {root: 'Arabic naṣīb, “lot, luck”, behind the Persian bad, “evil”'}),
+  baqi: arabic('باقی', 'bāqī', 'the rest', [123]),
+  bekhabari: arabic('بے خبری', 'be-khabarī', 'not knowing', [486, 'خبر'], {root: 'Arabic khabar, “news”, between the Persian be-, “without”, and -ī'}),
+  dafn: arabic('دفن', 'dafn', 'burial', [519]),
+  hal: arabic('حال', 'ḥāl', 'state, condition', [473]),
+  imtihan: arabic('امتحان', 'imtiḥān', 'trial, test', [81]),
+  ishq: arabic('عشق', '‘ishq', 'love, passion', [761]),
+  junun: arabic('جنون', 'junūn', 'madness', [393], {note: 'In Arabic, possession by a jinn.'}),
+  khabar: arabic('خبر', 'khabar', 'news', [486]),
+  miskin: arabic('مسکین', 'miskīn', 'wretched, poor', [1035]),
+  muhazzab: arabic('مہذب', 'muhażżab', 'civilised, refined', null, {steingass: 1353}),
+  naqsh: arabic('نقش', 'naqsh', 'picture, drawing', [1145]),
+  qadar: arabic('قدر', 'qadar', 'extent; with is, “so much”', [788]),
+  qatl: arabic('قتل', 'qatl', 'murder', [788]),
+  taghaful: arabic('تغافل', 'taġhāful', 'neglect, looking away', [328]),
+  tahayyur: arabic('تحیر', 'taḥayyur', 'amazement', [313]),
+  tahrir: arabic('تحریر', 'taḥrīr', 'writing', [312]),
+  taiyar: arabic('تیار', 'taiyār', 'ready', [350]),
+  taswir: arabic('تصویر', 'taṣvīr', 'picture', [326]),
+  tohmat: arabic('تہمت', 'tohmat', 'slander', [348]),
+  umr: arabic('عمر', '‘umr', 'life, lifetime', [765]),
+  zamana: arabic('زمانہ', 'zamāna', 'time, age', [617, 'زمانه']),
+  zihal: arabic('زحال', 'zi-ḥāl', 'of the state of', [473, 'حال'], {root: 'Arabic ḥāl, “state”, after the Persian zi, “from”'}),
+  zimma: arabic('ذمہ', 'żimma', 'responsibility', [578, 'ذمه']),
+  // ---- Turkish and European ----
+  urdu: word('other', 'اردو', 'urdū', 'Urdu', [40], {tongue: 'Turkish', refs: ['naming'], note: 'The Turkish word means an army or its camp. Faruqi argues that in the language’s name it meant the royal city of Delhi.'}),
+  hotal: word('other', 'ہوٹل', 'hoṭal', 'hotel', null, {tongue: 'English', refs: ['hotal']}),
+  aspatal: word('other', 'اسپتال', 'aspatāl', 'hospital', null, {tongue: 'Portuguese', refs: ['aspatal'], note: 'Wiktionary traces it to Portuguese espital, perhaps influenced by English “hospital”.'}),
+  // ---- Names ----
+  dagh: name('داغ', 'dāġh', 'the poet. The word means a scar or a brand, and is Persian', [501]),
+  ghalib: name('غالب', 'ġhālib', 'the poet. The word means “overcoming, victorious”, and is Arabic', [768]),
+  mir: name('میر', 'mīr', 'the poet. The word means “chief”, a Persian short form of the Arabic amīr', [1105]),
+  mirza: name('مرزا', 'mirzā', 'the poet Mirza Sauda. The word is a Persian title, “prince”', [1023]),
+  mushafi: name('مصحفی', 'muṣḥafī', 'the poet. The name comes from the Arabic muṣḥaf, “book”', [1041, 'مصحف']),
+  zafar: name('ظفر', 'zafar', 'the poet. The word means “victory”, and is Arabic', [755])
+};
+
+const rekhta = (path) => 'https://www.rekhta.org/' + path;
+// `words` lists each line's words in order: how it is said, then = and its key above.
+// "/2" means it is written as two words in Urdu; a trailing "-" joins it to the next word.
+export const verses = [
+  {life: 'khusrau', ur: ['زحال مسکیں مکن تغافل', 'دورائے نیناں بنائے بتیاں'], tr: ['zehāl-e miskīñ makun taġhāful', 'durā.e naināñ banā.e batiyāñ'], en: ['Do not ignore how wretched I am —', 'you hide your eyes, you make up stories.'],
+    words: ['zehāl-e=zihal miskīñ=miskin makun=makun taġhāful=taghaful', 'durā.e=durana naināñ=nain banā.e=banana batiyāñ=bat'],
+    note: 'The first half is Persian and the second is Hindavi. Attributed to Khusrau.', url: rekhta('poets/ameer-khusrau/ghazals'), text: 'Rekhta', refs: ['w:Amir Khusrau']},
+  {life: 'quli', ur: ['پیا باج پیالا پیا جائے نا'], tr: ['piyā bāj piyālā piyā jā.e nā'], en: ['Without my love the cup cannot be drunk.'],
+    words: ['piyā=piya bāj=baj piyālā=pyala piyā=pina jā.e=jana nā=na'],
+    note: 'Dakhani: “bāj” means “without”. In Delhi it would be “binā”.', url: rekhta('poets/quli-qutub-shah'), text: 'Rekhta'},
+  {life: 'vali', ur: ['جسے عشق کا تیر کاری لگے', 'اسے زندگی کیوں نہ بھاری لگے'], tr: ['jise ‘ishq kā tīr kārī lage', 'use zindagī kyūñ na bhārī lage'], en: ['Whoever love’s arrow has truly struck,', 'how could life not weigh on them?'],
+    words: ['jise=jis ‘ishq=ishq kā=ka tīr=tir kārī=kari lage=lagna', 'use=us zindagī=zindagi kyūñ=kyun na=na bhārī=bhari lage=lagna'],
+    url: rekhta('ghazals/jise-ishq-kaa-tiir-kaarii-lage-wali-mohammad-wali-ghazals?lang=ur'), text: 'Rekhta'},
+  {life: 'siraj', ur: ['خبرِ تحیرِ عشق سن نہ جنوں رہا نہ پری رہی', 'نہ تو تو رہا نہ تو میں رہا جو رہی سو بے خبری رہی'], tr: ['khabar-e taḥayyur-e ‘ishq sun na junūñ rahā na parī rahī', 'na to tū rahā na to maiñ rahā jo rahī so be-khabarī rahī'], en: ['Hear the news of love’s amazement: no madness was left, and no fairy.', 'No you was left, no I was left. What was left was not knowing.'],
+    words: ['khabar-e=khabar taḥayyur-e=tahayyur ‘ishq=ishq sun=sunna na=na junūñ=junun rahā=rahna na=na parī=pari rahī=rahna', 'na=na to=to tū=tu rahā=rahna na=na to=to maiñ=main rahā=rahna jo=jo rahī=rahna so=so be-khabarī/2=bekhabari rahī=rahna'],
+    url: 'https://ur.wikipedia.org/wiki/سراج_اورنگ_آبادی', text: 'Urdu Wikipedia'},
+  {life: 'dard', ur: ['تہمت چند اپنے ذمے دھر چلے', 'جس لیے آئے تھے ہم سو کر چلے'], tr: ['tohmat-e chand apne żimme dhar chale', 'jis liye ā.e the ham so kar chale'], en: ['We go, having taken a few slanders on ourselves.', 'What we came to do, we did, and go.'],
+    words: ['tohmat-e=tohmat chand=chand apne=apna żimme=zimma dhar=dharna chale=chalna', 'jis=jis liye=liye ā.e=ana the=hona ham=ham so=so kar=karna chale=chalna'],
+    url: rekhta('poets/khwaja-meer-dard/couplets?lang=ur'), text: 'Rekhta'},
+  {life: 'mir', when: 'From his fifth divan, compiled between 1798 and 1803.', ur: ['پتا پتا بوٹا بوٹا حال ہمارا جانے ہے', 'جانے نہ جانے گل ہی نہ جانے باغ تو سارا جانے ہے'], tr: ['pattā pattā būṭā būṭā ḥāl hamārā jāne hai', 'jāne na jāne gul hī na jāne bāġh to sārā jāne hai'], en: ['Every leaf, every shrub knows the state I am in.', 'If anyone doesn’t, it’s the rose. The whole garden knows.'],
+    words: ['pattā=patta pattā=patta būṭā=buta būṭā=buta ḥāl=hal hamārā=hamara jāne=janna hai=hona', 'jāne=janna na=na jāne=janna gul=gul hī=hi na=na jāne=janna bāġh=bagh to=to sārā=sara jāne=janna hai=hona'],
+    url: 'https://franpritchett.com/00garden/17c/1736/1736_01.html', text: 'Frances Pritchett, A Garden of Kashmir', refs: ['mirlife']},
+  {life: 'nazir', ur: ['سب ٹھاٹھ پڑا رہ جاوے گا جب لاد چلے گا بنجارا'], tr: ['sab ṭhāṭh paṛā rah jāvegā jab lād chalegā banjārā'], en: ['All your splendour will be left lying when the trader loads up and goes.'],
+    words: ['sab=sab ṭhāṭh=thath paṛā=parna rah=rahna jāvegā/2=jana jab=jab lād=ladna chalegā/2=chalna banjārā=banjara'],
+    note: 'The refrain of Banjaranama. The banjara is the caravan trader, and here he is death.', url: 'https://en.wikipedia.org/wiki/Banjaranama', text: 'Wikipedia'},
+  {life: 'mushafi', ur: ['خدا رکھے زباں ہم نے سنی ہے میرؔ و مرزاؔ کی', 'کہیں کس منہ سے ہم اے مصحفیؔ اردو ہماری ہے'], tr: ['khudā rakkhe zabāñ ham ne sunī hai mīr-o-mirzā kī', 'kaheñ kis muñh se ham ai muṣḥafī urdū hamārī hai'], en: ['God keep them, I have heard Mir and Mirza speak.', 'With what face, Mushafi, could I say Urdu is mine?'],
+    words: ['khudā=khuda rakkhe=rakhna zabāñ=zaban ham=ham ne=ne sunī=sunna hai=hona mīr-=mir o-=o mirzā=mirza kī=ka', 'kaheñ=kahna kis=kis muñh=munh se=se ham=ham ai=ai muṣḥafī=mushafi urdū=urdu hamārī=hamara hai=hona'],
+    note: 'Printed under his name in a dictionary. Shamsur Rahman Faruqi looked for it in the collected poems and did not find it.', url: 'https://franpritchett.com/00fwp/srf/srf_nameofurdu_2014.pdf', text: 'Faruqi, The naming of Urdu'},
+  {life: 'insha', ur: ['کمر باندھے ہوئے چلنے کو یاں سب یار بیٹھے ہیں', 'بہت آگے گئے باقی جو ہیں تیار بیٹھے ہیں'], tr: ['kamar bāñdhe hu.e chalne ko yāñ sab yār baiṭhe haiñ', 'bahut āge ga.e bāqī jo haiñ taiyār baiṭhe haiñ'], en: ['All my friends here sit belted up to leave.', 'Many have gone ahead; the rest are sitting ready.'],
+    words: ['kamar=kamar bāñdhe=bandhna hu.e=hona chalne=chalna ko=ko yāñ=yahan sab=sab yār=yar baiṭhe=baithna haiñ=hona', 'bahut=bahut āge=age ga.e=jana bāqī=baqi jo=jo haiñ=hona taiyār=taiyar baiṭhe=baithna haiñ=hona'],
+    url: rekhta('poets/insha-allah-khan-insha/couplets?lang=ur'), text: 'Rekhta'},
+  {life: 'insha', id: 'ketki', y: 1808, when: 'Written in 1808.', ur: ['یہ وہ کہانی ہے کہ جس میں ہندی چھٹ', 'اور نہ کسی بولی کا میل ہے نہ پٹ'], tr: ['ye vo kahānī hai ki jis meñ hindī chhuṭ', 'aur na kisī bolī kā mel hai na puṭ'], en: ['This is the story in which, Hindi apart,', 'there is no other speech, not mixed in, not a trace.'],
+    words: ['ye=ye vo=vo kahānī=kahani hai=hona ki=ki jis=jis meñ=men hindī=hindi chhuṭ=chhut', 'aur=aur na=na kisī=kisi bolī=boli kā=ka mel=mel hai=hona na=na puṭ=put'],
+    note: 'The opening of a tale Insha wrote without Persian or Arabic words. Two Persian words are in the promise itself: “hindī” and “ki”. Put into Urdu script here from the 1925 Nagari edition.', url: 'https://hi.wikisource.org/wiki/%E0%A4%B0%E0%A4%BE%E0%A4%A8%E0%A5%80_%E0%A4%95%E0%A5%87%E0%A4%A4%E0%A4%95%E0%A5%80_%E0%A4%95%E0%A5%80_%E0%A4%95%E0%A4%B9%E0%A4%BE%E0%A4%A8%E0%A5%80', text: 'Hindi Wikisource', refs: ['ketki', 'w:Insha Allah Khan']},
+  {life: 'zafar', ur: ['کتنا ہے بد نصیب ظفرؔ دفن کے لیے', 'دو گز زمین بھی نہ ملی کوئے یار میں'], tr: ['kitnā hai bad-naṣīb zafar dafn ke liye', 'do gaz zamīn bhī na milī kū-e yār meñ'], en: ['How unlucky Zafar is. For his burial', 'he got not even two yards in the beloved’s street.'],
+    words: ['kitnā=kitna hai=hona bad-naṣīb/2=badnasib zafar=zafar dafn=dafn ke=ka liye=liye', 'do=do gaz=gaz zamīn=zamin bhī=bhi na=na milī=milna kū-e=ku yār=yar meñ=men'],
+    note: 'From the ghazal known as his epitaph. Wikipedia reports doubts, not well sourced, about whether all of it is his.', url: rekhta('poets/bahadur-shah-zafar/couplets?lang=ur'), text: 'Rekhta', refs: ['w:Bahadur Shah Zafar']},
+  {life: 'ghalib', id: 'naqsh', y: 1816, when: 'Composed in 1816.', ur: ['نقش فریادی ہے کس کی شوخیِ تحریر کا', 'کاغذی ہے پیرہن ہر پیکرِ تصویر کا'], tr: ['naqsh faryādī hai kis kī shokhī-e taḥrīr kā', 'kāġhażī hai pairahan har paikar-e taṣvīr kā'], en: ['Against whose mischievous pen does the picture plead?', 'Every figure in it wears a robe of paper.'],
+    words: ['naqsh=naqsh faryādī=faryadi hai=hona kis=kis kī=ka shokhī-e=shokhi taḥrīr=tahrir kā=ka', 'kāġhażī=kaghazi hai=hona pairahan=pairahan har=har paikar-e=paikar taṣvīr=taswir kā=ka'],
+    note: 'The first verse of his divan. Ghalib explained that in Iran a plaintiff came before the ruler dressed in paper.', url: 'https://franpritchett.com/00ghalib/001/1_01.html', text: 'Frances Pritchett, A Desertful of Roses'},
+  {life: 'ghalib', y: 1847, when: 'Composed after 1847.', ur: ['ریختے کے تمہیں استاد نہیں ہو غالبؔ', 'کہتے ہیں اگلے زمانے میں کوئی میرؔ بھی تھا'], tr: ['rekhte ke tumhīñ ustād nahīñ ho ġhālib', 'kahte haiñ agle zamāne meñ ko.ī mīr bhī thā'], en: ['You are not the only master of Rekhta, Ghalib.', 'They say that in an earlier age there was someone called Mir.'],
+    words: ['rekhte=rekhta ke=ka tumhīñ=tum ustād=ustad nahīñ=nahin ho=hona ġhālib=ghalib', 'kahte=kahna haiñ=hona agle=agla zamāne=zamana meñ=men ko.ī=koi mīr=mir bhī=bhi thā=hona'],
+    note: '“Rekhta”, mixed speech, is the older name for the language of this poem.', url: 'https://franpritchett.com/00ghalib/036/36_11.html', text: 'Frances Pritchett, A Desertful of Roses', refs: ['naming']},
+  {life: 'momin', ur: ['تم مرے پاس ہوتے ہو گویا', 'جب کوئی دوسرا نہیں ہوتا'], tr: ['tum mire pās hote ho goyā', 'jab ko.ī dūsrā nahīñ hotā'], en: ['It is as if you are with me', 'when there is no one else there.'],
+    words: ['tum=tum mire=mera pās=pas hote=hona ho=hona goyā=goya', 'jab=jab ko.ī=koi dūsrā=dusra nahīñ=nahin hotā=hona'],
+    note: 'According to legend, Ghalib offered his whole divan for this couplet.', url: rekhta('poets/momin-khan-momin/couplets?lang=ur'), text: 'Rekhta', refs: ['w:Momin Khan Momin']},
+  {life: 'dagh', ur: ['اردو ہے جس کا نام ہمیں جانتے ہیں داغؔ', 'ہندوستاں میں دھوم ہماری زباں کی ہے'], tr: ['urdū hai jis kā nām hamīñ jānte haiñ dāġh', 'hindostāñ meñ dhūm hamārī zabāñ kī hai'], en: ['What they call Urdu, Dagh, we are the ones who know it.', 'All over Hindustan our language is the talk.'],
+    words: ['urdū=urdu hai=hona jis=jis kā=ka nām=nam hamīñ=ham jānte=janna haiñ=hona dāġh=dagh', 'hindostāñ=hindostan meñ=men dhūm=dhum hamārī=hamara zabāñ=zaban kī=ka hai=hona'],
+    note: 'Often quoted with “all over the world” in place of “Hindustan”.', url: rekhta('poets/dagh-dehlvi/couplets?lang=ur'), text: 'Rekhta'},
+  {life: 'akbar', ur: ['ہم آہ بھی کرتے ہیں تو ہو جاتے ہیں بدنام', 'وہ قتل بھی کرتے ہیں تو چرچا نہیں ہوتا'], tr: ['ham āh bhī karte haiñ to ho jāte haiñ badnām', 'vo qatl bhī karte haiñ to charchā nahīñ hotā'], en: ['If I so much as sigh I get a bad name.', 'They commit murder and nobody mentions it.'],
+    words: ['ham=ham āh=ah bhī=bhi karte=karna haiñ=hona to=to ho=hona jāte=jana haiñ=hona badnām=badnam', 'vo=vo qatl=qatl bhī=bhi karte=karna haiñ=hona to=to charchā=charcha nahīñ=nahin hotā=hona'],
+    url: rekhta('poets/akbar-allahabadi/couplets?lang=ur'), text: 'Rekhta'},
+  {life: 'akbar', id: 'hotal', ur: ['ہوئے اس قدر مہذب کبھی گھر کا منہ نہ دیکھا', 'کٹی عمر ہوٹلوں میں مرے اسپتال جا کر'], tr: ['hu.e is qadar muhażżab kabhī ghar kā muñh na dekhā', 'kaṭī ‘umr hoṭaloñ meñ mare aspatāl jā kar'], en: ['They grew so civilised they never saw the inside of a home.', 'They spent their lives in hotels and went to a hospital to die.'],
+    words: ['hu.e=hona is=is qadar=qadar muhażżab=muhazzab kabhī=kabhi ghar=ghar kā=ka muñh=munh na=na dekhā=dekhna', 'kaṭī=katna ‘umr=umr hoṭaloñ=hotal meñ=men mare=marna aspatāl=aspatal jā=jana kar=karna'],
+    url: rekhta('poets/akbar-allahabadi/couplets?lang=ur'), text: 'Rekhta'},
+  {life: 'hasrat', ur: ['چپکے چپکے رات دن آنسو بہانا یاد ہے', 'ہم کو اب تک عاشقی کا وہ زمانا یاد ہے'], tr: ['chupke chupke rāt din āñsū bahānā yād hai', 'ham ko ab tak ‘āshiqī kā vo zamānā yād hai'], en: ['Quietly, quietly, night and day, the crying: I remember.', 'Even now I remember that time of being in love.'],
+    words: ['chupke=chupke chupke=chupke rāt=rat din=din āñsū=ansu bahānā=bahana yād=yad hai=hona', 'ham=ham ko=ko ab=ab tak=tak ‘āshiqī=ashiqi kā=ka vo=vo zamānā=zamana yād=yad hai=hona'],
+    url: rekhta('ghazals/chupke-chupke-raat-din-aansuu-bahaanaa-yaad-hai-hasrat-mohani-ghazals?lang=ur'), text: 'Rekhta'},
+  {life: 'iqbal', y: 1935, when: 'From Bal-e-Jibril, published in 1935.', ur: ['ستاروں سے آگے جہاں اور بھی ہیں', 'ابھی عشق کے امتحاں اور بھی ہیں'], tr: ['sitāroñ se āge jahāñ aur bhī haiñ', 'abhī ‘ishq ke imtiḥāñ aur bhī haiñ'], en: ['Beyond the stars there are more worlds.', 'Love has more trials still to come.'],
+    words: ['sitāroñ=sitara se=se āge=age jahāñ=jahan aur=aur bhī=bhi haiñ=hona', 'abhī=abhi ‘ishq=ishq ke=ka imtiḥāñ=imtihan aur=aur bhī=bhi haiñ=hona'],
+    url: source('iqbalghazal').url, text: 'Frances Pritchett'}
+];
+// Turn each "said=key" list into tokens that carry their Urdu spelling.
+for (const v of verses) {
+  v.id ??= v.life;
+  v.lines = v.words.map((line, i) => {
+    const urdu = v.ur[i].split(' ');
+    return line.split(' ').map((t) => {
+      const [, said, span, key] = t.match(/^(.+?)(?:\/(\d))?=(\w+)$/);
+      return {said, key, word: words[key], urdu: urdu.splice(0, span ? +span : 1).join(' ')};
+    });
+  });
+  v.tokens = v.lines.flat();
+}
+export const count = (v, from) => v.tokens.filter((t) => t.word?.from === from).length;
+// The verse to show for a poet in a given year: the latest one they had written by then, if it can be dated.
+export const verseFor = (life, year) => {
+  const own = verses.filter((v) => v.life === life);
+  return own.filter((v) => v.y && v.y <= year).at(-1) ?? own.find((v) => !v.y) ?? own[0];
+};

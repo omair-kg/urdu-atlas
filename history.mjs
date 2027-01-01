@@ -22,6 +22,14 @@ export const sources = {
   bajan: {title:"Shaikh Bahauddin Bajan", author:"Sufinama", url:"https://sufinama.org/poets/shaikh-bahauddin-bajan/profile"},
   wajhi: {title:"Gleanings from early Urdu poets II", author:"Bulletin of the School of Oriental and African Studies", url:"https://cambridge.org/core/journals/bulletin-of-the-school-of-oriental-and-african-studies/article/abs/gleanings-from-early-urdu-poets-ii/E2FF19819D7CB24C1B053BA53009837C"},
   wajhidawn: {title:"Sabras, the earliest book of literary prose in Urdu", author:"Dawn (2022)", url:"https://www.dawn.com/news/1709688/literary-notes-sabras-the-earliest-book-of-literary-prose-in-urdu"},
+  platts: {title:"A Dictionary of Urdu, Classical Hindi, and English", author:"John T. Platts (1884) · Digital Dictionaries of South Asia, University of Chicago", url:"https://dsal.uchicago.edu/dictionaries/platts/"},
+  turner: {title:"A Comparative Dictionary of the Indo-Aryan Languages", author:"R. L. Turner (1962–66) · Digital Dictionaries of South Asia, University of Chicago", url:"https://dsal.uchicago.edu/dictionaries/soas/"},
+  steingass: {title:"A Comprehensive Persian-English Dictionary", author:"Francis Steingass (1892) · Digital Dictionaries of South Asia, University of Chicago", url:"https://dsal.uchicago.edu/dictionaries/steingass/"},
+  mirlife: {title:"The poet: background on Mir, from A Garden of Kashmir", author:"Frances W. Pritchett · Columbia University", url:"https://franpritchett.com/00garden/poet.html"},
+  hotal: {title:"Wiktionary: ہوٹل", author:"Etymology of the Urdu word for hotel", url:"https://en.wiktionary.org/wiki/ہوٹل"},
+  aspatal: {title:"Wiktionary: اسپتال", author:"Etymology of the Urdu word for hospital", url:"https://en.wiktionary.org/wiki/اسپتال"},
+  ketki: {title:"Essay: A unique tale", author:"Dawn · on Insha’s Rani Ketki", url:"https://www.dawn.com/news/1182355"},
+  iqbalghazal: {title:"Iqbal: sitāroñ se āge", author:"Frances W. Pritchett · Columbia University", url:"https://franpritchett.com/00urdu/iqbal/sitaronse.html"},
   jnanpith: {title:"58th Jnanpith Award announcement (17 February 2024)", author:"Bharatiya Jnanpith", url:"https://jnanpith.net/media_image/announcement/Press%20Release%20in%20English_20240217_0001%20%281%29%20%281%29.pdf"},
   court2015: {title:"Supreme Court orders govt to adopt Urdu as official language", author:"Dawn (8 September 2015)", url:"https://www.dawn.com/news/1205686"}
 };
@@ -115,6 +123,7 @@ export const events = [
  event(1800,'calcutta','Fort William College','The Company opens a college to teach its officers Indian languages. Gilchrist runs the Hindustani department.',['college','w:Fort William College']),
  work(1804,'calcutta','Bagh o Bahar','Mir Amman’s Four Dervishes is printed. Learners of Urdu still start with it.',['w:Mir Amman']),
  work(1807,'lucknow','Darya-e Latafat','Insha’s grammar, written in Persian, with sketches of how different people in Delhi talk.',['naming','w:Insha Allah Khan'],1),
+ work(1808,'lucknow','Rani Ketki ki Kahani','Insha’s tale in “Hindavi”, written to do without Persian, Arabic or Turkish words.',['ketki']),
  work(1822,'calcutta','Jam-i Jahan Numa','The first Urdu newspaper, started in March by Harihar Datta.',['w:Jam-i-Jahan-Numa']),
  work(1824,'hyderabad','Mah Laqa Chanda’s divan','Published the year she died.',['w:Mah Laqa Bai']),
  event(1837,'delhi','Urdu replaces Persian in the courts','The Company drops Persian. In most of north India court business is now done in Urdu.',['w:Hindi–Urdu controversy']),

@@ -12,7 +12,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 root, fonts = Path(__file__).resolve().parent.parent, Path(sys.argv[1])
-text = ''.join((root / f).read_text(encoding='utf8') for f in ('lives.mjs', 'history.mjs', 'atlas.mjs', 'index.html'))
+text = ''.join((root / f).read_text(encoding='utf8') for f in ('lives.mjs', 'verses.mjs', 'history.mjs', 'atlas.mjs', 'index.html'))
 urdu = {c for c in text if '\u0600' <= c <= '\u06ff'}
 latin = {c for c in text if c not in urdu and c != '\n'} | {chr(i) for i in range(32, 127)}
 
