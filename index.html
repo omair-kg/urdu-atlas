@@ -3,81 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="An interactive historical atlas of Urdu: languages, journeys and literary centres.">
-  <title>Urdu Atlas — A language in motion</title>
+  <meta name="description" content="Who was writing in Urdu, where they lived and what they published, for every year since 1000.">
+  <title>Urdu Atlas</title>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="atlas.mjs"></script>
 </head>
 <body>
-  <a class="skip" href="#timeline">Skip to chronology</a>
-  <header class="masthead">
-    <div class="brand"><div class="seal" aria-hidden="true">✹</div><div><div class="eyebrow">THE HISTORICAL ATLAS · VOL. 01</div><div class="brand-title">Urdu <em>Atlas</em></div></div></div>
-    <div class="mast-title"><span lang="ur" dir="rtl">زبان کا سفر</span><p>A language in motion</p></div>
-    <nav><button class="text-btn" id="about-open">About the map <span aria-hidden="true">→</span></button><button class="text-btn" id="sources-open">Bibliography <span aria-hidden="true">→</span></button></nav>
+  <a class="skip" href="#year">Skip to the timeline</a>
+  <header class="top">
+    <h1>Urdu Atlas <span lang="ur" dir="rtl">اردو</span></h1>
+    <p>Who was writing in Urdu and the languages it grew out of, where they lived and what they published, for every year since 1000.</p>
+    <nav><button id="about-open">How to read this</button><button id="sources-open">Sources</button></nav>
   </header>
   <main>
-    <section class="intro">
-      <div><p class="eyebrow accent">A thousand years of exchange</p><h1>The language of <em>the caravans.</em></h1></div>
-      <p>Follow the changing centres of a language across South Asia. Courts, poets, migrants and everyday conversations carry the story from local speech to a living literary tradition.</p>
-    </section>
-    <section class="atlas" aria-label="Interactive historical atlas">
-      <section class="timeline" id="timeline" aria-label="Chronological timeline">
-        <div class="timeline-top">
-          <div class="time-title"><label for="year" class="eyebrow">TRAVEL THROUGH TIME</label><output id="year-value" for="year">1000</output></div>
-          <div class="time-controls"><button id="first" class="icon-btn" title="Start at the beginning" aria-label="Start at the beginning">|←</button><button id="previous" class="icon-btn" title="Previous chapter" aria-label="Previous chapter">←</button><button id="play" class="play-btn" aria-pressed="false">Play journey</button><button id="next" class="icon-btn" title="Next chapter" aria-label="Next chapter">→</button></div>
-          <div class="time-hint">Drag the year or choose a chapter</div>
-        </div>
-        <div class="scrubber"><input id="year" type="range" min="1000" max="2025" step="1" value="1000"><div class="ruler" aria-hidden="true"><span>1000</span><span>1250</span><span>1500</span><span>1750</span><span>2025</span></div></div>
-        <div class="chapters" id="chapters" aria-label="Historical chapters"></div>
-      </section>
-      <div class="layout">
-        <section class="map-card" aria-label="Geographic view">
-          <div class="map-toolbar"><span class="eyebrow">FIG. I <span class="separator">/</span> THE SUBCONTINENT</span><div class="view-controls"><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button id="reset-view" aria-label="Reset map view" title="Reset map view">⊙</button></div></div>
-          <div class="map-viewport">
-            <svg id="map" viewBox="0 0 1000 760" preserveAspectRatio="xMidYMid meet" role="group" aria-labelledby="map-title map-desc">
-              <title id="map-title">Historical language atlas of South Asia</title><desc id="map-desc">An interactive relief map showing selected historical centres and schematic connections. Use the chapter controls and list of locations below to explore.</desc>
-              <defs>
-                <filter id="soft-shadow" x="-80%" y="-80%" width="260%" height="260%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity=".3"/></filter>
-                <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M1 1L7 4L1 7" fill="none" stroke="#985327" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
-                <pattern id="grid" width="113.6364" height="118.75" patternUnits="userSpaceOnUse" x="68.1818" y="71.25"><path d="M0 0H113.6364V118.75" fill="none" stroke="#6b705c" stroke-opacity=".22" stroke-width=".8"/></pattern>
-              </defs>
-              <g id="world">
-                <image href="assets/relief.webp" x="0" y="0" width="1000" height="760" preserveAspectRatio="none"/>
-                <rect width="1000" height="760" fill="url(#grid)" pointer-events="none"/>
-                <g id="geography" aria-hidden="true"></g>
-                <g id="regions"></g><g id="journeys"></g><g id="nodes"></g>
-              </g>
-            </svg>
-            <div class="map-corner"><span class="compass" aria-hidden="true">✥<small>N</small></span><span>WGS 84<br>52°–96° E</span></div>
-            <div class="map-date" aria-hidden="true"><span id="map-period"></span><span class="map-date-name" id="map-name"></span></div>
-          </div>
-          <div class="legend" id="legend" aria-label="Map layers"></div>
-          <p class="map-footnote">Physical landscape, no historical borders. Lines are schematic connections; markers are qualitative, not speaker counts. <button class="inline-btn" id="method-open">Map notes →</button></p>
-        </section>
-        <aside class="story" aria-labelledby="chapter-title">
-          <div class="story-top"><div class="eyebrow accent" id="chapter-number"></div><span class="chapter-urdu" id="chapter-urdu" lang="ur" dir="rtl"></span></div>
-          <div class="period" id="period"></div><h2 id="chapter-title"></h2>
-          <div class="register" id="register"></div>
-          <p id="summary" class="chapter-summary"></p>
-          <div class="change"><span class="eyebrow">WHAT CHANGES</span><p id="change"></p></div>
-          <h3 class="eyebrow place-header">EXPLORE THE MAP</h3>
-          <div id="places" class="place-list"></div>
-          <div id="details" class="details" aria-live="polite"></div>
-          <p id="uncertainty" class="uncertainty"></p>
-          <div class="chapter-sources"><h3 class="eyebrow">READ THE EVIDENCE</h3><div id="chapter-sources"></div></div>
-        </aside>
+    <section class="time" aria-label="Timeline">
+      <div class="controls">
+        <output id="year-value" for="year">1000</output>
+        <button id="previous">Previous date</button>
+        <button id="play" aria-pressed="false">Play</button>
+        <button id="next">Next date</button>
+      </div>
+      <div class="strip">
+        <input id="year" type="range" min="1000" max="2026" step="1" value="1000" aria-label="Year">
+        <svg id="strip" aria-hidden="true"></svg>
       </div>
     </section>
-    <section class="notes-band">
-      <div><span class="eyebrow accent">THE THREAD THAT PERSISTS</span><h2>One family, many voices.</h2><p>The caravan is a metaphor for exchange, not a claim that Urdu was born in a caravan or army camp. Its Indo-Aryan grammatical ancestry, Persianate literary culture and regional varieties tell different, intersecting stories.</p></div>
-      <div class="word-card"><span class="eyebrow">THE SAME IDEA, DIFFERENT SCRIPTS</span><div class="word-pair"><span lang="ur" dir="rtl" class="urdu-word">دوست</span><span lang="hi" class="hindi-word">दोस्त</span></div><p><strong>dost</strong> · friend. A Persian loan shared in everyday Urdu and Hindi, illustrating vocabulary exchange rather than a dated first use.</p><a href="https://www.iranicaonline.org/articles/urdu/" target="_blank" rel="noopener noreferrer">Matthews, Encyclopaedia Iranica →</a></div>
+    <div class="layout">
+      <section class="map-wrap" aria-label="Map">
+        <div class="map-box">
+          <svg id="map" role="group" aria-label="Map of South Asia showing where writers lived in the chosen year">
+            <defs>
+              <clipPath id="land-clip"><path id="land-clip-path"/></clipPath>
+              <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" class="arrowhead"/></marker>
+            </defs>
+            <rect class="sea" width="1000" height="760"/>
+            <path id="land"/>
+            <image href="assets/relief.webp" width="1000" height="760" preserveAspectRatio="none" clip-path="url(#land-clip)" class="relief"/>
+            <path id="rivers"/>
+            <path id="coast"/>
+            <g id="regions" aria-hidden="true"></g><g id="moves"></g><g id="blocks"></g>
+          </svg>
+          <div class="zoom"><button id="zoom-in" aria-label="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out">−</button><button id="reset-view" aria-label="Show the whole map">Reset</button></div>
+        </div>
+        <div class="legend" id="legend" role="group" aria-label="Show on the map"></div>
+      </section>
+      <aside class="panel" id="panel" tabindex="0" aria-label="The chosen year">
+        <div class="era"><h2 id="era-name"></h2><span id="era-urdu" lang="ur" dir="rtl"></span></div>
+        <p id="era-summary"></p>
+        <p id="era-called"></p>
+        <div id="era-refs"></div>
+        <h3 id="now-title"></h3>
+        <div id="now" aria-live="polite"></div>
+        <figure id="verse"></figure>
+        <h3 id="alive-title"></h3>
+        <ul id="alive"></ul>
+      </aside>
+    </div>
+    <section class="lives" aria-labelledby="lives-title">
+      <h2 id="lives-title">Everyone in the atlas, by lifespan</h2>
+      <p>Solid bars are people alive in the chosen year. Choose a name to see where that person lived.</p>
+      <div class="lives-scroll"><svg id="lives" role="group" aria-label="Lifespans of the writers"></svg></div>
     </section>
+    <details class="table"><summary>The same information as a table</summary><div id="table"></div></details>
   </main>
-  <footer><span>URDU ATLAS · FIRST EDITION</span><span>Natural Earth public-domain relief · Historical scholarship linked throughout</span></footer>
+  <footer>Map: Natural Earth, public domain. Translations were made for this atlas.</footer>
+  <div id="tip" role="presentation" hidden></div>
   <dialog id="info-dialog" aria-labelledby="dialog-title">
-    <div class="dialog-header"><h2 id="dialog-title"></h2><button id="close-dialog" aria-label="Close dialog">×</button></div>
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog">Close</button></div>
     <div id="dialog-content"></div>
   </dialog>
-  <noscript><p class="noscript">Enable JavaScript to explore the atlas.</p></noscript>
+  <noscript><p>The atlas needs JavaScript.</p></noscript>
 </body>
 </html>

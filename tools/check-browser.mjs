@@ -1,58 +1,77 @@
 import assert from 'node:assert/strict';
 // Install with: npm install --no-save playwright && npx playwright install chromium.
 // Optional overrides for restricted test environments.
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-const errors=[];
+const {chromium} = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const base = process.env.ATLAS_URL || 'http://127.0.0.1:8765';
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined});
+const errors = [];
+async function open(viewport) {
+  const page = await browser.newPage({viewport});
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
+  await page.goto(base, {waitUntil: 'networkidle'}); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(150);
+  page.to = (y) => page.locator('#year').evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }, y);
+  page.year = async () => Number(await page.locator('#year-value').innerText());
+  return page;
+}
+// Labels may not cover each other or leave the map.
+const overlaps = (page) => page.evaluate(() => {
+  const r = [...document.querySelectorAll('#blocks .plate')].map((n) => n.getBoundingClientRect()), m = document.getElementById('map').getBoundingClientRect(), bad = [];
+  r.forEach((a, i) => { if (a.left < m.left - 1 || a.right > m.right + 1 || a.top < m.top - 1 || a.bottom > m.bottom + 1) bad.push('outside'); r.slice(i + 1).forEach((b) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push('overlap'); }); });
+  // A line from a dot to its label may not run through another dot.
+  const k = m.width / document.getElementById('map').viewBox.baseVal.width, dots = [...document.querySelectorAll('#blocks .dot')].map((d) => [+d.getAttribute('cx'), +d.getAttribute('cy')]);
+  for (const l of document.querySelectorAll('#blocks .leader')) { const [x1, y1, x2, y2] = ['x1', 'y1', 'x2', 'y2'].map((a) => +l.getAttribute(a)); for (const [x, y] of dots) { if (Math.hypot(x - x1, y - y1) * k < 2) continue; const t = Math.max(0, Math.min(1, ((x - x1) * (x2 - x1) + (y - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2))); if (Math.hypot(x - x1 - t * (x2 - x1), y - y1 - t * (y2 - y1)) * k < 7) bad.push('line through a dot'); } }
+  return bad;
+});
+async function desktop() {
+  const page = await open({width: 1440, height: 900});
+  for (const f of ['16px Mukta', '600 16px Mukta', '22px Urdu']) assert.equal(await page.evaluate((v) => document.fonts.check(v), f), true, f);
+  // One year apart, the page differs: this is what the ten fixed chapters could not do.
+  await page.to(1781); assert.match(await page.locator('#now').innerText(), /Mirza Sauda dies/);
+  await page.to(1782); assert.match(await page.locator('#now').innerText(), /Mir Taqi Mir moves to Lucknow/);
+  assert(await page.locator('#blocks [aria-label="Mir Taqi Mir, from Delhi"]').count());
+  assert(await page.locator('#moves .move').count() > 0);
+  // A year with no entry points to its neighbours.
+  await page.to(1640); assert.match(await page.locator('#now').innerText(), /1635: Sab Ras/);
+  await page.locator('#now button').first().click(); assert.equal(await page.year(), 1635);
+  // Stepping goes between dated years.
+  await page.to(1799); await page.locator('#next').click(); assert.equal(await page.year(), 1800);
+  await page.locator('#previous').click(); assert.equal(await page.year(), 1797);
+  // Choosing a person from the map, by keyboard, opens their entry with sources.
+  await page.to(1860); await page.locator('#blocks [data-life=ghalib]').focus(); await page.keyboard.press('Enter');
+  const row = page.locator('#alive li', {has: page.locator('[data-life=ghalib]')});
+  assert.match(await row.innerText(), /Calcutta 1828/); assert(await row.locator('.refs a').count() >= 1);
+  assert.match(await page.locator('#verse').innerText(), /You are not the only master of Rekhta/);
+  await page.to(1870); assert.equal(await page.locator('#alive .life').count(), 0, 'selection ends when the person dies');
+  // Choosing from the lifespans jumps to a year in that life.
+  await page.locator('#lives [data-life=manto]').click(); assert.equal(await page.year(), 1947); assert.match(await page.locator('.life').innerText(), /Lahore 1948/);
+  // Layers, zoom, dialogs, table.
+  await page.locator('[data-layer=writers]').click(); assert.equal(await page.locator('#blocks [data-life]').count(), 0); await page.locator('[data-layer=writers]').click();
+  const home = await page.locator('#map').getAttribute('viewBox');
+  await page.locator('#zoom-in').click(); assert.notEqual(await page.locator('#map').getAttribute('viewBox'), home);
+  await page.locator('#reset-view').click(); assert.equal(await page.locator('#map').getAttribute('viewBox'), home);
+  await page.locator('#sources-open').click(); assert(await page.locator('#dialog-content a').count() > 60); await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#info-dialog').evaluate((e) => e.open), false);
+  await page.locator('.table summary').click(); await page.locator('#table tbody tr').nth(150).waitFor({state: 'attached', timeout: 3000});
+  // Dragging the strip reaches both ends and single years.
+  await page.evaluate(() => scrollTo(0, 0));
+  const s = await page.locator('#strip').boundingBox();
+  await page.mouse.move(s.x + 300, s.y + 60); await page.mouse.down(); await page.mouse.move(s.x - 20, s.y + 60, {steps: 4}); assert.equal(await page.year(), 1000);
+  await page.mouse.move(s.x + s.width + 20, s.y + 60, {steps: 4}); assert.equal(await page.year(), 2026); await page.mouse.up();
+  // Play passes through years rather than jumping between chapters, and pauses.
+  await page.to(1850); await page.evaluate(() => { window.seen = new Set(); new MutationObserver(() => window.seen.add(document.getElementById('year-value').textContent)).observe(document.getElementById('year-value'), {childList: true}); });
+  await page.locator('#play').click(); await page.waitForTimeout(2200); await page.locator('#play').click();
+  const seen = await page.evaluate(() => [...window.seen].map(Number)); assert(seen.length >= 4 && seen.every((y, i) => !i || y - seen[i - 1] <= 2), `played ${seen}`);
+  const stopped = await page.year(); await page.waitForTimeout(500); assert.equal(await page.year(), stopped);
+}
+async function everyYear(viewport, step) {
+  const page = await open(viewport);
+  for (let y = 1000; y <= 2026; y += step) { await page.to(y); const bad = await overlaps(page); assert.deepEqual(bad, [], `labels in ${y}`); assert((await page.locator('#now').innerText()).length > 20, String(y)); }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'page scrolls sideways');
+}
 try {
- const page=await browser.newPage({viewport:{width:1440,height:1000}});
- page.on('pageerror',err=>errors.push(err.message));
- page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())});
- page.on('response',resp=>{if(resp.status()>=400)errors.push(resp.status()+' '+resp.url())});
- const base=process.env.ATLAS_URL||'http://127.0.0.1:8765';
- await page.goto(base,{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
- assert.equal(await page.locator('#chapter-title').innerText(),'Before it was Urdu');
- assert.equal(await page.locator('#nodes .map-node').count(),1);
- assert.equal(await page.locator('#year-value').innerText(),'1000');
- assert.equal(await page.evaluate(()=>document.fonts.check('29px Urdu')),true);
- // Scrub directly to a source-backed example of northward literary circulation.
- await page.locator('#year').evaluate(e=>{e.value=1700;e.dispatchEvent(new Event('input',{bubbles:true}))});
- assert.equal(await page.locator('#chapter-title').innerText(),'The road back to Delhi');
- assert.equal(await page.locator('#journeys .route-node').count(),1);
- assert.equal(await page.locator('#nodes .map-node').count(),3);
- await page.locator('#nodes [aria-label^="Delhi"]').focus();
- await page.keyboard.press('Enter');assert.match(await page.locator('#details').innerText(),/Delhi poets responded/);
- await page.locator('#journeys .route-node').focus();await page.keyboard.press('Enter');
- assert.match(await page.locator('#details').innerText(),/Northward reception/);
- assert.equal(await page.locator('#details a').count(),1);
- await page.locator('[data-layer="routes"]').click();
- assert.equal(await page.locator('#journeys .route-node').count(),0);
- assert.match(await page.locator('#details').innerText(),/Choose a place/);
- await page.locator('[data-layer="routes"]').click();
- await page.locator('#zoom-in').click();assert.notEqual(await page.locator('#map').getAttribute('viewBox'),'0 0 1000 760');
- await page.locator('#reset-view').click();assert.equal(await page.locator('#map').getAttribute('viewBox'),'0 0 1000 760');
- await page.locator('#sources-open').click();assert.equal(await page.locator('#info-dialog').evaluate(e=>e.open),true);
- assert(await page.locator('#dialog-content a').count()>10);await page.keyboard.press('Escape');
- assert.equal(await page.locator('#info-dialog').evaluate(e=>e.open),false);
- if(process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/atlas-desktop.png',fullPage:true});
- // Playback, navigation, last epoch, restart.
- await page.locator('#next').click();assert.equal(await page.locator('#year-value').innerText(),'1750');
- await page.locator('#play').click();await page.waitForTimeout(4400);assert.equal(await page.locator('#year-value').innerText(),'1800');
- await page.locator('#play').click();assert.equal(await page.locator('#play').getAttribute('aria-pressed'),'false');
- for(let i=0;i<10;i++){
-  await page.locator('[data-epoch="'+i+'"]').click();assert.equal(await page.locator('[aria-current=true]').count(),1);
-  assert(await page.locator('#nodes .map-node').count()>0);
- }
- assert(await page.locator('#next').isDisabled());await page.locator('#first').click();assert.equal(await page.locator('#year-value').innerText(),'1000');
- // Mobile: scrollable chapter rail, no viewport overflow, real interaction.
- await page.setViewportSize({width:390,height:844});await page.reload({waitUntil:'networkidle'});
- await page.locator('[data-epoch="8"]').click();
- assert.match(await page.locator('#chapter-title').innerText(),/border divides/);
- assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
- assert.equal(await page.locator('#journeys .route-node').count(),2);
- await page.locator('#places button').filter({hasText:'Lahore'}).first().click();
- assert.match(await page.locator('#details').innerText(),/Jauhar-i Nisvan/);
- if(process.env.SCREENSHOT_DIR)await page.screenshot({path:process.env.SCREENSHOT_DIR+'/atlas-mobile.png',fullPage:true});
- assert.deepEqual(errors,[]);
- console.log('PASS: desktop/mobile timeline, layers, selection, zoom, source dialog, playback, all chapters, no browser errors.');
-}finally{await browser.close()}
+  await Promise.all([desktop(), everyYear({width: 1280, height: 800}, 3), everyYear({width: 390, height: 844}, 7)]);
+  assert.deepEqual(errors, []);
+  console.log('PASS: year-by-year changes, stepping, selection, lifespans, layers, zoom, dialogs, table, dragging, playback; no label overlaps on desktop or phone; no browser errors.');
+} finally { await browser.close(); }
