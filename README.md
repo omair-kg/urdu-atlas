@@ -50,6 +50,7 @@ A verse in `verses.mjs` lists its words in order, each as `how it is said=key`, 
 ## What to trust
 
 - Most dates and places come from Wikipedia articles, which each entry links to. Firmer sources (Faruqi, Pritchett, Cambridge journals, the Library of Congress) are used where they were available. No historian has reviewed the atlas.
+- The short biographies were compared with the sources they link to in January 2027, and details the sources do not support were cut. That makes them as good as the linked article, not better. The one on Gangohi rests on a blog.
 - A year marked “c.” or “about” is an estimate. Many early moves are.
 - Word origins come from Platts (1884) and, where it has the word, Turner (1962–66). Every dictionary link was opened and the page matched. Choosing which entry fits each word was done for this atlas, and no linguist has reviewed it.
 - The selection is small, and leans towards Delhi, Lucknow, Lahore and the Deccan.
