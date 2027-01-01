@@ -230,7 +230,7 @@ function drawNow() {
   const entries = dated.get(year) ?? [], out = [];
   for (const e of entries) {
     const body = el('div', {}, el('p', {}, el('strong', {}, (e.c ? 'Around now: ' : '') + e.title + (e.life || /[?.”]$/.test(e.title) ? '' : '.')), ' ', e.text));
-    if (e.refs) body.append(refLinks(e.refs));
+    if (e.refs || e.life?.refs) body.append(refLinks(e.refs ?? e.life.refs));
     out.push(el('div', {class: 'entry'}, symbol(e.kind), body));
   }
   if (!entries.length) {
@@ -252,7 +252,7 @@ function drawVerse() {
   who.style.textDecoration = 'underline';
   who.addEventListener('click', () => { pause(); select(chosen.id, true); });
   box.replaceChildren(el('blockquote', {}, ...v.ur.map((t) => el('span', {class: 'ur', lang: 'ur', dir: 'rtl'}, t)), ...v.tr.map((t) => el('span', {class: 'tr', lang: 'ur-Latn'}, t)), ...v.en.map((t) => el('span', {class: 'en'}, t))),
-    el('figcaption', {}, who, v.note ? `. ${v.note} ` : '. ', el('a', {href: v.url, target: '_blank', rel: 'noopener noreferrer'}, 'Text')));
+    el('figcaption', {}, who, v.note ? `. ${v.note} ` : '. ', 'Illustrative verse; the selected year is not its composition date. ', el('a', {href: v.url, target: '_blank', rel: 'noopener noreferrer'}, 'Text')));
 }
 function lifeDetail(l) {
   const route = l.stays.map(([y, p, c]) => `${placeName(p)} ${c ? 'c. ' : ''}${y}`).join(', ');
@@ -262,7 +262,7 @@ function lifeDetail(l) {
 function drawAlive() {
   const here = lives.filter((l) => aliveIn(l, year)).sort((a, b) => a.b - b.b);
   const adults = here.filter((l) => l.fl || year - l.b >= ADULT), young = here.filter((l) => !adults.includes(l));
-  $('alive-title').textContent = here.length ? `Alive in ${year}: ${here.length}` : `No writer in the atlas was alive in ${year}`;
+  $('alive-title').textContent = here.length ? `Alive or documented active in ${year}: ${here.length}` : `No writer in the atlas was alive in ${year}`;
   $('alive').replaceChildren(...[...adults, ...young].map((l) => {
     const open = l.id === selected, where = placeName(stayIn(l, year)[1]);
     const b = el('button', {'aria-expanded': String(open), 'data-life': l.id}, el('span', {}, el('strong', {}, l.name), el('small', {}, l.fl ? where : `${l.ba ? 'about ' : ''}${year - l.b}, ${where}`)), el('span', {lang: 'ur', dir: 'rtl'}, l.urdu));
@@ -319,7 +319,17 @@ function setYear(value) {
   render();
 }
 function select(id, reveal = false) {
+  // The list and map replace their DOM on selection. Preserve keyboard focus.
+  const active = document.activeElement;
+  const focusedLife = active?.dataset.life;
+  const fromMap = focusedLife && $('blocks').contains(active);
+  const fromList = focusedLife && $('alive').contains(active);
   selected = id; drawVerse(); drawAlive(); drawMap(); markLives();
+  if (fromMap || fromList) {
+    const selector = `[data-life="${focusedLife}"]`;
+    const next = (fromMap && $('blocks').querySelector(selector)) || $('alive').querySelector(selector);
+    next?.focus({preventScroll: true});
+  }
   if (reveal && id) {
     const row = $('alive').querySelector(`[data-life="${id}"]`), panel = $('panel');
     if (row && panel.scrollHeight > panel.clientHeight) panel.scrollTop += row.getBoundingClientRect().top - panel.getBoundingClientRect().top - 8;
@@ -358,12 +368,12 @@ document.addEventListener('pointermove', (e) => {
   tip.style.left = Math.min(innerWidth - r.width - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 18 + r.height > innerHeight ? e.clientY - r.height - 10 : e.clientY + 18) + 'px';
 });
 const HELP = [
-  ['The map', 'Each dot is a place where someone in the atlas was living in the chosen year. Names under a place are people aged 16 or over. An arrow is a move made in the last three years. Press + to zoom in and read more names where the towns are close together.'],
+  ['The map', 'Dots show recorded writers, works and events, not the geographical extent of the language. A blank map means the atlas has no mapped records for the year, not that the language was absent. Names under a place are people aged 16 or over, or writers of unknown age with documented activity. An arrow is a recent move. Press + to zoom in and read more names.'],
   ['The timeline', 'Diamonds are books and papers, squares are events. The scale is stretched: 1000 to 1600 gets a sixth of the width because so little from then can be dated. Play gives the crowded years more time.'],
   ['Who is here', 'Seventy-nine writers, printers and teachers, out of thousands. Being left out means nothing. Women and writers outside Delhi, Lucknow, Lahore and the Deccan are under-represented, partly because the sources are.'],
   ['How sure the dates are', 'Dates marked “c.” or “about” are approximate. Many moves before 1850 are known only to within a few years. Mulla Wajhi and Nusrati are shown only for the years their work is dated, because their birth years are unknown or disputed.'],
   ['Where the language came from', 'Hindi and Urdu share their grammar and most everyday words. The popular story that Urdu was born in army camps rests on the word urdu, which could mean a camp. Shamsur Rahman Faruqi showed that in this case it meant the royal city of Delhi.'],
-  ['Verse', 'Only poets whose work is out of copyright are quoted, so the verses stop in 1951. The translations are plain ones made for this atlas.'],
+  ['Verse', 'The verse illustrates a writer in the selected year, not necessarily a work composed then. Only poets whose work is out of copyright are quoted. The translations were made for this atlas.'],
   ['The map itself', 'Natural Earth 1:50m coastline, rivers and relief. There are no borders on it, because no one set would be right for a thousand years. City names are the ones used for most of the period, so Bombay and Calcutta.']
 ];
 function openDialog(kind) {
@@ -383,7 +393,7 @@ const table = (caption, head, rows) => el('table', {}, el('caption', {}, caption
 document.querySelector('.table').addEventListener('toggle', () => {
   if ($('table').childElementCount) return;
   $('table').append(table('Works and events', ['Year', 'What', 'Where', ''], [...events].sort((a, b) => a.y - b.y).map((e) => [`${e.c ? 'c. ' : ''}${e.y}`, e.title, placeName(e.place), e.text])),
-    table('Writers', ['Name', 'Years', 'Lived in', ''], [...lives].sort((a, b) => a.b - b.b).map((l) => [l.name, `${l.ba ? 'c. ' : ''}${l.b} to ${l.d ?? 'now'}`, l.stays.map(([y, p, c]) => `${placeName(p)} ${c ? 'c. ' : ''}${y}`).join(', '), l.bio])));
+    table('Writers', ['Name', 'Years', 'Lived in', ''], [...lives].sort((a, b) => a.b - b.b).map((l) => [l.name, l.fl ? `Active ${l.b} to ${l.d}` : `${l.ba ? 'c. ' : ''}${l.b} to ${l.d ?? 'now'}`, l.stays.map(([y, p, c]) => `${placeName(p)} ${c ? 'c. ' : ''}${y}`).join(', '), l.bio])));
 });
 
 // ---- start ----

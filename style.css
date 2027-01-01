@@ -58,7 +58,7 @@ svg text{font-family:Mukta,"Helvetica Neue",Arial,sans-serif;fill:var(--ink)}svg
 .lives{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}.lives h2{font-size:20px;font-weight:600}.lives p{color:var(--soft)}
 .lives-scroll{overflow-x:auto;margin-top:8px}#lives{display:block;width:100%;min-width:900px}
 .bar{fill:var(--writers-wash)}.on .bar{fill:var(--writers)}.bar-label{font-size:12.5px}.on .bar-label.in{fill:#fff!important}.picked .bar{fill:var(--ink)}.picked .bar-label.in{fill:#fff!important}.picked .bar-label{fill:var(--ink)!important}
-.table{margin:20px 0}.table summary{cursor:pointer}.table table{border-collapse:collapse;font-size:14.5px;margin:12px 0 24px;width:100%}.table th,.table td{text-align:start;vertical-align:top;padding:4px 14px 4px 0;border-bottom:1px solid #e8ebef}.table caption{text-align:start;font-weight:600;padding:6px 0}
+.table{margin:20px 0}#table{overflow-x:auto;max-width:100%}.table summary{cursor:pointer}.table table{border-collapse:collapse;font-size:14.5px;margin:12px 0 24px;width:100%}.table th,.table td{text-align:start;vertical-align:top;padding:4px 14px 4px 0;border-bottom:1px solid #e8ebef}.table caption{text-align:start;font-weight:600;padding:6px 0}
 footer{padding:14px 24px 24px;color:var(--soft);font-size:14px}
 #tip{position:fixed;z-index:8;max-width:280px;background:var(--ink);color:#fff;font-size:14px;line-height:1.35;padding:5px 9px;pointer-events:none}
 dialog{width:min(700px,calc(100vw - 28px));max-height:86vh;border:0;padding:22px 26px;color:var(--ink);box-shadow:0 10px 60px #0005}dialog::backdrop{background:#14171c80}

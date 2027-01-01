@@ -29,6 +29,7 @@ async function desktop() {
   for (const f of ['16px Mukta', '600 16px Mukta', '22px Urdu']) assert.equal(await page.evaluate((v) => document.fonts.check(v), f), true, f);
   // One year apart, the page differs: this is what the ten fixed chapters could not do.
   await page.to(1781); assert.match(await page.locator('#now').innerText(), /Mirza Sauda dies/);
+  assert(await page.locator('#now .entry', {hasText: 'Mirza Sauda dies'}).locator('.refs a').count(), 'life dates have source links');
   await page.to(1782); assert.match(await page.locator('#now').innerText(), /Mir Taqi Mir moves to Lucknow/);
   assert(await page.locator('#blocks [aria-label="Mir Taqi Mir, from Delhi"]').count());
   assert(await page.locator('#moves .move').count() > 0);
@@ -43,6 +44,11 @@ async function desktop() {
   const row = page.locator('#alive li', {has: page.locator('[data-life=ghalib]')});
   assert.match(await row.innerText(), /Calcutta 1828/); assert(await row.locator('.refs a').count() >= 1);
   assert.match(await page.locator('#verse').innerText(), /You are not the only master of Rekhta/);
+  assert.match(await page.locator('#verse figcaption').innerText(), /not its composition date/);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.life), 'ghalib', 'map selection retains focus');
+  await row.locator('button[data-life=ghalib]').focus(); await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.life), 'ghalib', 'closing biography retains list focus');
+  await page.keyboard.press('Enter'); assert.equal(await row.locator('.life').count(), 1);
   await page.to(1870); assert.equal(await page.locator('#alive .life').count(), 0, 'selection ends when the person dies');
   // Choosing from the lifespans jumps to a year in that life.
   await page.locator('#lives [data-life=manto]').click(); assert.equal(await page.year(), 1947); assert.match(await page.locator('.life').innerText(), /Lahore 1948/);
@@ -65,13 +71,22 @@ async function desktop() {
   const seen = await page.evaluate(() => [...window.seen].map(Number)); assert(seen.length >= 4 && seen.every((y, i) => !i || y - seen[i - 1] <= 2), `played ${seen}`);
   const stopped = await page.year(); await page.waitForTimeout(500); assert.equal(await page.year(), stopped);
 }
+async function narrow() {
+  const page = await open({width: 320, height: 700});
+  await page.to(1620);
+  assert.match(await page.locator('#alive-title').textContent(), /documented active/);
+  await page.locator('.table summary').click();
+  assert.match(await page.locator('#table tr', {hasText: 'Mulla Wajhi'}).innerText(), /Active 1609 to 1635/);
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'expanded tables must not widen a narrow phone page');
+  await page.close();
+}
 async function everyYear(viewport, step) {
   const page = await open(viewport);
   for (let y = 1000; y <= 2026; y += step) { await page.to(y); const bad = await overlaps(page); assert.deepEqual(bad, [], `labels in ${y}`); assert((await page.locator('#now').innerText()).length > 20, String(y)); }
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'page scrolls sideways');
 }
 try {
-  await Promise.all([desktop(), everyYear({width: 1280, height: 800}, 3), everyYear({width: 390, height: 844}, 7)]);
+  await Promise.all([desktop(), everyYear({width: 1280, height: 800}, 3), everyYear({width: 390, height: 844}, 7), narrow()]);
   assert.deepEqual(errors, []);
   console.log('PASS: year-by-year changes, stepping, selection, lifespans, layers, zoom, dialogs, table, dragging, playback; no label overlaps on desktop or phone; no browser errors.');
 } finally { await browser.close(); }

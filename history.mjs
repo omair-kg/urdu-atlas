@@ -22,6 +22,7 @@ export const sources = {
   bajan: {title:"Shaikh Bahauddin Bajan", author:"Sufinama", url:"https://sufinama.org/poets/shaikh-bahauddin-bajan/profile"},
   wajhi: {title:"Gleanings from early Urdu poets II", author:"Bulletin of the School of Oriental and African Studies", url:"https://cambridge.org/core/journals/bulletin-of-the-school-of-oriental-and-african-studies/article/abs/gleanings-from-early-urdu-poets-ii/E2FF19819D7CB24C1B053BA53009837C"},
   wajhidawn: {title:"Sabras, the earliest book of literary prose in Urdu", author:"Dawn (2022)", url:"https://www.dawn.com/news/1709688/literary-notes-sabras-the-earliest-book-of-literary-prose-in-urdu"},
+  jnanpith: {title:"58th Jnanpith Award announcement (17 February 2024)", author:"Bharatiya Jnanpith", url:"https://jnanpith.net/media_image/announcement/Press%20Release%20in%20English_20240217_0001%20%281%29%20%281%29.pdf"},
   court2015: {title:"Supreme Court orders govt to adopt Urdu as official language", author:"Dawn (8 September 2015)", url:"https://www.dawn.com/news/1205686"}
 };
 // 'w:Article title' points at English Wikipedia; anything else is a key in `sources`.
@@ -173,7 +174,7 @@ export const events = [
  event(2013,'delhi','Rekhta.org','A free archive of Urdu poetry in three scripts, launched on 11 January. It has since scanned about 200,000 books.',['w:Rekhta (website)']),
  event(2015,'islamabad','The court orders Urdu','On 8 September the Supreme Court tells Pakistan’s government to start using Urdu as Article 251 says.',['court2015']),
  event(2015,'delhi','Jashn-e-Rekhta','A three-day Urdu festival is held for the first time.',['w:Jashn-e-Rekhta']),
- event(2024,'bombay','Gulzar wins the Jnanpith','India’s highest literary prize goes to an Urdu poet and film lyricist.',['w:Gulzar']),
+ event(2024,'bombay','Gulzar selected for the Jnanpith','The 2023 award is announced in February 2024 for Urdu poet Gulzar and Sanskrit scholar Jagadguru Rambhadracharya.',['jnanpith','w:Gulzar']),
  event(2026,'online','Half a million articles','Urdu Wikipedia passes 500,000 articles on 12 June, the first South Asian language to do so.',['w:Urdu Wikipedia'])
 ];
 // Movements of more than one person, drawn as arrows while they last.
