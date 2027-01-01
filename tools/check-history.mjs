@@ -1,20 +1,49 @@
 import assert from 'node:assert/strict';
-import {epochs,epochIndex,MIN_YEAR,MAX_YEAR,places,sources,layers,project,bounds} from '../history.mjs';
-assert.equal(MIN_YEAR,1000);assert.equal(MAX_YEAR,2025);assert.equal(epochs.length,10);
-for(let y=MIN_YEAR;y<=MAX_YEAR;y++){
- const e=epochs[epochIndex(y)];assert(e&&y>=e.start&&y<=e.end);assert.equal(epochs.filter(e=>e.start<=y&&e.end>=y).length,1)
+import {readFileSync} from 'node:fs';
+import {epochs, events, movements, places, sources, source, layers, MIN_YEAR, MAX_YEAR, epochIndex, yearToX, xToYear, aliveIn, stayIn, project, bounds} from '../history.mjs';
+import {lives} from '../lives.mjs';
+
+// Every year belongs to exactly one era, and the stretched axis runs both ways.
+assert.equal(MIN_YEAR, 1000);
+for (let y = MIN_YEAR; y <= MAX_YEAR; y++) {
+  assert.equal(epochs.filter((e) => e.start <= y && y <= e.end).length, 1, `era for ${y}`);
+  assert.equal(Math.floor(xToYear(yearToX(y)) + 1e-6), y);
+  assert(yearToX(y + 1) > yearToX(y));
 }
-assert.equal(epochIndex(0),0);assert.equal(epochIndex(3000),epochs.length-1);assert.equal(epochIndex(NaN),0);
-const valid=(refs)=>{assert(refs.length);for(const r of refs)assert(sources[r],r)};
-for(const e of epochs){
- valid(e.refs);assert(e.nodes.length);assert(e.uncertainty);assert(e.change);assert(e.summary);
- const seen=new Set();
- for(const n of e.nodes){assert(places[n.place]);assert(layers[n.layer]);assert(n.layer!=='routes');assert(!seen.has(n.place));seen.add(n.place);assert(n.claim);valid(n.refs)}
- for(const r of e.routes){assert(seen.has(r.from)&&seen.has(r.to));assert.notEqual(r.from,r.to);assert(['movement','exchange','influence'].includes(r.kind));assert(Number.isFinite(r.bend));assert(r.claim);valid(r.refs)}
+assert.equal(epochIndex(0), 0); assert.equal(epochIndex(3000), epochs.length - 1); assert.equal(epochIndex(NaN), 0);
+
+const cited = (refs, what) => { assert(refs?.length, `${what} has no source`); for (const r of refs) { const s = source(r); assert(s, `${what}: unknown source ${r}`); assert(s.title && s.author); assert.equal(new URL(s.url).protocol, 'https:'); } };
+for (const id of Object.keys(sources)) cited([id], id);
+for (const e of epochs) { assert(e.name && e.urdu && e.summary); cited(e.refs, e.name); }
+for (const e of events) {
+  assert(e.y >= MIN_YEAR && e.y <= MAX_YEAR && Number.isInteger(e.y), e.title);
+  assert(places[e.place], `${e.title}: unknown place ${e.place}`); assert(e.title && e.text); assert(layers[e.kind + 's']); cited(e.refs, e.title);
 }
-for(const p of Object.values(places)){const [x,y]=project(p.point);assert(x>0&&x<bounds.width&&y>0&&y<bounds.height,p.name)}
-assert.deepEqual(project([bounds.west,bounds.north]),[0,0]);assert.deepEqual(project([bounds.east,bounds.south]),[bounds.width,bounds.height]);
-for(const s of Object.values(sources)){assert(s.title&&s.author);assert.equal(new URL(s.url).protocol,'https:')}
-assert(epochs[epochIndex(1700)].routes.some(r=>r.to==='delhi'&&r.from==='aurangabad'));
-assert(epochs[epochIndex(1947)].routes.some(r=>r.to==='lahore'&&r.from==='delhi'));
-console.log('PASS: all 1,026 years map to one chapter; every node, connection and citation is valid.');
+for (const m of movements) { assert(places[m.from].point && places[m.to].point && m.end > m.y); cited(m.refs, m.label); }
+
+assert.equal(new Set(lives.map((l) => l.id)).size, lives.length);
+for (const l of lives) {
+  assert(l.name && l.urdu && l.bio, l.id); cited(l.refs, l.name);
+  assert(l.d === null || l.d > l.b, l.name);
+  assert.equal(l.stays[0][0], l.b, `${l.name}: the first place must start at birth`);
+  l.stays.forEach(([y, place], i) => {
+    assert(places[place], `${l.name}: unknown place ${place}`); assert(aliveIn(l, y), `${l.name} moves in ${y}, outside their life`);
+    if (i) { assert(y > l.stays[i - 1][0], `${l.name}: moves out of order`); assert.notEqual(place, l.stays[i - 1][1], `${l.name}: moves to the same place`); }
+  });
+  for (let y = l.b; y <= (l.d ?? MAX_YEAR); y++) assert(stayIn(l, y));
+  if (l.verse) {
+    assert(l.d !== null && l.d <= 1955, `${l.name}: quote only verse that is out of copyright`);
+    assert(l.verse.ur.length === l.verse.tr.length && l.verse.ur.length === l.verse.en.length); assert(new URL(l.verse.url));
+  }
+}
+for (const p of Object.values(places)) if (p.point) { const [x, y] = project(p.point); assert(x > 0 && x < bounds.width && y > 0 && y < bounds.height, p.name); }
+
+// The complaint this data answers: scrubbing must not pass through long stretches where nothing changes.
+const dated = new Set([...events.map((e) => e.y), ...lives.flatMap((l) => [l.b, l.d, ...l.stays.map((s) => s[0])])]);
+const longestQuiet = (from) => { let run = 0, max = 0; for (let y = from; y <= MAX_YEAR; y++) { run = dated.has(y) ? 0 : run + 1; max = Math.max(max, run); } return max; };
+assert(longestQuiet(1700) <= 12, `quiet run after 1700: ${longestQuiet(1700)} years`);
+assert(longestQuiet(1830) <= 6, `quiet run after 1830: ${longestQuiet(1830)} years`);
+for (let y = 1565; y <= MAX_YEAR; y++) assert(lives.some((l) => aliveIn(l, y)), `nobody alive in ${y}`);
+
+for (const f of ['mukta-400.woff2', 'mukta-600.woff2', 'urdu.woff2']) assert.equal(readFileSync(new URL('../assets/' + f, import.meta.url)).toString('latin1', 0, 4), 'wOF2', f);
+console.log(`PASS: ${lives.length} writers and ${events.length} events, all cited, inside their lifetimes and on the map. Longest stretch with no dated entry: ${longestQuiet(1700)} years after 1700, ${longestQuiet(1830)} after 1830.`);
